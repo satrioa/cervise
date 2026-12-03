@@ -66,6 +66,16 @@ describe("regresi UI", () => {
     expect(source).not.toContain("revalidatePath");
   });
 
+  it("aksi cabang dan sparepart tidak revalidate saat dipanggil dari client transition", () => {
+    for (const file of [
+      "src/app/app/actions/branch-scope.ts",
+      "src/app/app/sparepart/actions.ts",
+      "src/app/app/sparepart/central-actions.ts",
+    ]) {
+      expect(read(file), file).not.toContain("revalidatePath");
+    }
+  });
+
   it("tabel dan kartu servis menandai HP yang sudah diambil", () => {
     const page = read("src/app/app/servis/page.tsx");
     expect(page).toContain('status !== "Sudah Diambil"');

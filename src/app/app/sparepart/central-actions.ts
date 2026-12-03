@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { getActiveTenant } from "@/lib/supabase/actor";
 import { sanitizeSearchTerm } from "@/lib/search-term";
 import { notifyRoles } from "@/lib/notifications/app-notifications";
@@ -63,7 +62,6 @@ export async function createCentralItem(input: CentralItemInput): Promise<string
     p_imei: input.imei?.trim() || null, p_parent_key: input.parent_key?.trim() || null,
   });
   if (error) throw new Error(error.message);
-  revalidatePath("/app/sparepart");
   return data as string;
 }
 
@@ -77,7 +75,6 @@ export async function purchaseCentralStock(input: { id: string; qty: number; uni
     p_expected_stock: numberField(input.expectedStock, "Stok saat ini"),
   });
   if (error) throw new Error(error.message);
-  revalidatePath("/app/sparepart");
 }
 
 export async function distributeCentralStock(input: { id: string; targetBranchId: string; qty: number; expectedStock: number; imei?: string }): Promise<void> {
@@ -90,7 +87,6 @@ export async function distributeCentralStock(input: { id: string; targetBranchId
     p_imei: input.imei ?? null,
   });
   if (error) throw new Error(error.message);
-  revalidatePath("/app/sparepart");
 }
 
 export type BatchDistributeInput = {
@@ -116,7 +112,6 @@ export async function distributeCentralItemsBatch(input: BatchDistributeInput): 
     p_items: items,
   });
   if (error) throw new Error(error.message);
-  revalidatePath("/app/sparepart");
 }
 
 export async function listStockRequests(): Promise<StockRequestRow[]> {
@@ -147,7 +142,6 @@ export async function requestStock(input: { sku: string; qty: number }): Promise
     body: `${input.sku.trim()} • ${qty} unit`,
     href: "/app/sparepart",
   });
-  revalidatePath("/app/sparepart");
 }
 
 export async function approveStockRequest(input: { requestId: string; decidedQty: number; centralItemId: string; expectedStock: number }): Promise<void> {
@@ -157,7 +151,6 @@ export async function approveStockRequest(input: { requestId: string; decidedQty
     p_central_item_id: input.centralItemId, p_expected_stock: numberField(input.expectedStock, "Stok saat ini"),
   });
   if (error) throw new Error(error.message);
-  revalidatePath("/app/sparepart");
 }
 
 export async function rejectStockRequest(input: { requestId: string; reason: string }): Promise<void> {
@@ -167,5 +160,4 @@ export async function rejectStockRequest(input: { requestId: string; reason: str
     p_request_id: input.requestId, p_reason: input.reason.trim(),
   });
   if (error) throw new Error(error.message);
-  revalidatePath("/app/sparepart");
 }

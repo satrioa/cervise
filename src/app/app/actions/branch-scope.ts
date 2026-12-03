@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { isMasterAdminRole } from "@/lib/auth/authorization";
 import { getActiveTenant } from "@/lib/supabase/actor";
@@ -50,6 +49,5 @@ export async function setBranchScope(scope: string): Promise<{ ok: true; scope: 
     cookieStore.set(LEGACY_BRANCH_COOKIE, value, COOKIE_OPTIONS);
   }
 
-  revalidatePath("/app", "layout");
   return { ok: true, scope: value };
 }

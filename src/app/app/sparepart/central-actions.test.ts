@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { revalidatePath } from "next/cache";
 import {
   approveStockRequest,
   createCentralItem,
@@ -254,7 +253,6 @@ describe("central actions", () => {
       ],
     });
     expect(mocks.rpc).toHaveBeenCalledTimes(1);
-    expect(revalidatePath).toHaveBeenCalledTimes(1);
   });
 
   it("meneruskan error RPC apa adanya", async () => {

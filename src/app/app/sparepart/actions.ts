@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { getActiveTenant } from "@/lib/supabase/actor";
 import { sanitizeSearchTerm } from "@/lib/search-term";
 import { DEFAULT_LOW_STOCK_THRESHOLD } from "@/lib/operational/sparepart-stock";
@@ -114,7 +113,6 @@ export async function createSparepart(input: SparepartInput): Promise<string> {
   });
   if (error) throw new Error(error.message);
 
-  revalidatePath("/app/sparepart");
   return data as string;
 }
 
@@ -132,7 +130,6 @@ export async function updateSparepart(id: string, input: SparepartInput): Promis
   });
   if (error) throw new Error(error.message);
 
-  revalidatePath("/app/sparepart");
 }
 
 export type PurchaseSparepartInput = {
@@ -156,7 +153,6 @@ export async function purchaseSparepartStock(input: PurchaseSparepartInput): Pro
   });
   if (error) throw new Error(error.message);
 
-  revalidatePath("/app/sparepart");
 }
 
 export async function transferSparepartStock(input: {
@@ -210,7 +206,6 @@ export async function transferSparepartStock(input: {
     });
   }
 
-  revalidatePath("/app/sparepart");
 }
 
 export async function setSparepartActive(id: string, isActive: boolean): Promise<void> {
@@ -220,7 +215,6 @@ export async function setSparepartActive(id: string, isActive: boolean): Promise
     p_is_active: isActive,
   });
   if (error) throw new Error(error.message);
-  revalidatePath("/app/sparepart");
 }
 
 export async function deleteSparepart(id: string): Promise<void> {
@@ -230,5 +224,4 @@ export async function deleteSparepart(id: string): Promise<void> {
     p_is_active: false,
   });
   if (error) throw new Error(error.message);
-  revalidatePath("/app/sparepart");
 }
