@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { TrashIcon, UploadIcon } from "lucide-react";
 import { AppImage } from "@/components/ui/app-image";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ export function PhotoUpload({
   label = "Foto profil",
   cropAspect = 1,
 }: PhotoUploadProps) {
+  const router = useRouter();
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [cropOpen, setCropOpen] = useState(false);
@@ -104,7 +106,11 @@ export function PhotoUpload({
     try {
       const result = await onUpload(formData);
       clearPreview();
-      if (result.ok) { playPageTransition(); toast.success(`${label} tersimpan`); }
+      if (result.ok) {
+        playPageTransition();
+        router.refresh();
+        toast.success(`${label} tersimpan`);
+      }
       else toast.error("Gagal menyimpan foto");
     } catch (error) {
       clearPreview();
@@ -119,6 +125,7 @@ export function PhotoUpload({
     try {
       await onRemove();
       playPageTransition();
+      router.refresh();
       clearPreview();
       toast.success(`${label} dihapus`);
     } catch (error) {

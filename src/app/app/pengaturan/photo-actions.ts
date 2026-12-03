@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { getActiveTenant } from "@/lib/supabase/actor";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { canAccessActor } from "@/lib/rbac";
@@ -89,8 +88,6 @@ export async function uploadAccountPhoto(formData: FormData) {
 
   await removeStoredObject(previousPath);
 
-  revalidatePath("/app/pengaturan/profil");
-  revalidatePath("/app");
   return { ok: true, url: resolvePublicUrl(path) };
 }
 
@@ -108,8 +105,6 @@ export async function removeAccountPhoto() {
 
   await removeStoredObject(data?.avatar_url ?? null);
 
-  revalidatePath("/app/pengaturan/profil");
-  revalidatePath("/app");
   return { ok: true };
 }
 
@@ -147,8 +142,6 @@ export async function uploadTenantLogo(formData: FormData) {
 
   await removeStoredObject(previousPath);
 
-  revalidatePath("/app/pengaturan");
-  revalidatePath("/app");
   return { ok: true, url: resolvePublicUrl(path) };
 }
 
@@ -167,7 +160,5 @@ export async function removeTenantLogo() {
 
   await removeStoredObject(data?.logo_url ?? null);
 
-  revalidatePath("/app/pengaturan");
-  revalidatePath("/app");
   return { ok: true };
 }

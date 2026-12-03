@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { getActiveTenantForBilling } from "@/lib/supabase/actor";
 import { canAccessActor } from "@/lib/nav/manifest";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -178,7 +177,6 @@ export async function uploadPaymentProofAction(formData: FormData) {
     bytes,
     uploadedBy: actor.userId ?? null,
   });
-  revalidatePath("/app/pengaturan/usage");
   return { ok: true };
 }
 

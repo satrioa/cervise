@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -97,7 +96,5 @@ export async function completeOnboarding(opts: {
     secure: process.env.NODE_ENV === "production",
   });
 
-  revalidatePath("/app");
-  revalidatePath("/app/pengaturan/subscription");
   return { organizationId: result.organization_id, branchId: result.branch_id };
 }

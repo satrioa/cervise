@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { getActiveTenant } from "@/lib/supabase/actor";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { canAccessActor } from "@/lib/rbac";
@@ -45,8 +44,6 @@ export async function updateBrand(input: { name: string }) {
   if (!data) throw new Error("Organisasi tidak ditemukan");
 
   // Sidebar membaca nama brand, jadi /app juga harus disegarkan.
-  revalidatePath("/app/pengaturan");
-  revalidatePath("/app");
   return { ok: true };
 }
 
@@ -137,7 +134,6 @@ export async function updateShiftSettings(input: { enabled: boolean; time: strin
   if (error) throw new Error(error.message);
   if (!data) throw new Error("Organisasi tidak ditemukan");
 
-  revalidatePath("/app/pengaturan");
   return { ok: true };
 }
 

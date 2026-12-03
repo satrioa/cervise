@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { getActiveTenant } from "@/lib/supabase/actor";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generateTempPassword } from "@/lib/auth/password";
@@ -148,7 +147,5 @@ export async function createMasterAdmin(input: {
     throw new Error(detail);
   }
 
-  revalidatePath("/app/pengaturan");
-  revalidatePath("/app/karyawan");
   return { ok: true, tempPassword, email };
 }

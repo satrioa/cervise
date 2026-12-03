@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { getActiveTenant } from "@/lib/supabase/actor";
 import { canManageEmployees } from "@/lib/auth/account-input";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -73,7 +72,6 @@ export async function createRole(input: CreateRoleInput): Promise<{ ok: true }> 
       permissions: picked,
     });
   if (error) throw new Error(error.message);
-  revalidatePath("/app/pengaturan/role");
   return { ok: true };
 }
 
@@ -107,7 +105,6 @@ export async function updateRole(input: UpdateRoleInput): Promise<{ ok: true }> 
     .eq("organization_id", orgId)
     .eq("key", input.key);
   if (error) throw new Error(error.message);
-  revalidatePath("/app/pengaturan/role");
   return { ok: true };
 }
 
@@ -134,7 +131,6 @@ export async function deleteRole(key: string): Promise<{ ok: true }> {
     .eq("organization_id", orgId)
     .eq("key", key);
   if (error) throw new Error(error.message);
-  revalidatePath("/app/pengaturan/role");
   return { ok: true };
 }
 

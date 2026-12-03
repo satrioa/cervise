@@ -7,7 +7,6 @@ import { publicPhotoUrl } from "@/lib/photos";
 import { validatePhone } from "@/lib/phone";
 import { passwordResetRedirectUrl } from "@/lib/auth/redirect-url";
 import { isManagerRole } from "@/lib/auth/authorization";
-import { revalidatePath } from "next/cache";
 
 export async function getProfileInitial() {
   const actor = await getActiveTenant();
@@ -116,7 +115,6 @@ export async function updateProfile(data: { fullName: string; phone: string; bra
     .eq("id", uid);
   if (profileError) throw new Error(profileError.message);
 
-  revalidatePath("/app/pengaturan/profil");
   return { ok: true };
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +22,7 @@ import { BuildingIcon, ClockIcon, UsersIcon, MailIcon, ShieldIcon } from "lucide
 import { PageHeader } from "@/components/layout/page-header";
 
 export default function GeneralPage() {
+  const router = useRouter();
   const { branch } = useBranch();
   const [brandName, setBrandName] = useState("");
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
@@ -67,6 +69,7 @@ export default function GeneralPage() {
     try {
       await updateBrand({ name: brandName });
       playPageTransition();
+      router.refresh();
       toast.success("Nama brand disimpan");
     } catch (e: any) {
       toast.error(e.message ?? "Gagal simpan");
@@ -80,6 +83,7 @@ export default function GeneralPage() {
     try {
       await updateShiftSettings({ enabled: shiftEnabled, time: shiftTime });
       playPageTransition();
+      router.refresh();
       toast.success("Setelan tutup shift disimpan");
     } catch (e: any) {
       toast.error(e.message ?? "Gagal simpan");
@@ -100,6 +104,7 @@ export default function GeneralPage() {
         branchId: branch.id,
       });
       playPageTransition();
+      router.refresh();
       setCreatedAccount({ email: result.email ?? maEmail, tempPassword: result.tempPassword ?? "" });
       setMaName("");
       setMaEmail("");

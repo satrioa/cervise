@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { KeyRoundIcon, ShieldCheckIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ export function SettingsProfileKaggo({
   onSave: (data: { fullName: string; phone: string; branchId: string | null }) => Promise<any>;
   onResetPassword: (email: string) => Promise<any>;
 }) {
+  const router = useRouter();
   const [fullName, setFullName] = useState(initial.fullName);
   const [phone, setPhone] = useState(initial.phone);
   const [branchId, setBranchId] = useState<string>(initial.branchId ?? (initial.cabangOptions[0]?.id ?? ""));
@@ -66,6 +68,7 @@ export function SettingsProfileKaggo({
     try {
       await onSave({ fullName: fullName.trim(), phone: phone.trim(), branchId: initial.isMasterAdmin ? branchId : initial.branchId });
       playPageTransition();
+      router.refresh();
       toast.success("Profil diperbarui");
       setDirty(false);
     } catch (e: any) {
@@ -79,6 +82,7 @@ export function SettingsProfileKaggo({
     try {
       await onResetPassword(initial.email);
       playPageTransition();
+      router.refresh();
       toast.success("Link ganti password dikirim ke email");
     } catch (e: any) {
       toast.error(e?.message ?? "Gagal mengirim link");

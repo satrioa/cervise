@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Table, TableHeader, TableRow, TableCell } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -44,6 +45,7 @@ type Props = {
 };
 
 export function RoleManager({ roles, baseCatalog, permissionGroups }: Props) {
+  const router = useRouter();
   const t = useTranslations("pengaturan");
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
@@ -118,6 +120,7 @@ export function RoleManager({ roles, baseCatalog, permissionGroups }: Props) {
       }
       closeForm();
       playPageTransition();
+      router.refresh();
       toast.success(t("saved"));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t("failed"));
@@ -133,6 +136,7 @@ export function RoleManager({ roles, baseCatalog, permissionGroups }: Props) {
     try {
       await deleteRole(k);
       playPageTransition();
+      router.refresh();
       toast.success(t("deleted"));
       setDeleteKey(null);
     } catch (e) {

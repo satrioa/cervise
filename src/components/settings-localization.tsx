@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   CheckIcon,
   ClockIcon,
@@ -52,6 +53,7 @@ import { updateLocale as updateLocaleAction } from "@/app/app/pengaturan/lokalis
 import { playPageTransition } from "@/components/layout/page-transition";
 
 export function SettingsLocalizationShowcasePage() {
+  const router = useRouter();
   const { locale, setLocale } = useLocale();
   const [draft, setDraft] = useState<LocaleState>(locale);
   const [saving, setSaving] = useState(false);
@@ -101,6 +103,7 @@ export function SettingsLocalizationShowcasePage() {
       setLocale(draft);
       await updateLocaleAction(draft);
       playPageTransition();
+      router.refresh();
       toast.success("Lokalisasi diperbarui");
     } catch (e: any) {
       toast.error(e?.message ?? "Gagal menyimpan");

@@ -1,7 +1,6 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { revalidatePath } from "next/cache";
 import type { LocaleState } from "@/lib/localization-context";
 
 export async function getLocale() {
@@ -38,6 +37,5 @@ export async function updateLocale(locale: LocaleState) {
     const merged2 = { ...((cur2 as any)?.settings ?? {}), locale };
     await supabase.from("profiles").update({ settings: merged2 } as any).eq("id", uid);
   }
-  revalidatePath("/app/pengaturan/lokalisasi");
   return { ok: true };
 }

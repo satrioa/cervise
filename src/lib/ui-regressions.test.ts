@@ -61,6 +61,10 @@ describe("regresi UI", () => {
     expect(read("src/components/servis/servis-form.tsx")).not.toContain("router.refresh()");
   });
 
+  it("aksi onboarding tidak revalidate saat dipanggil dari client transition", () => {
+    expect(read("src/app/onboarding/actions.ts")).not.toContain("revalidatePath");
+  });
+
   it("aksi owner tidak revalidate rute /owner dari server action", () => {
     const owner = read("src/app/owner/actions.ts");
     expect(owner).not.toMatch(/revalidatePath\((?:"|`)\/owner/);
@@ -88,6 +92,13 @@ describe("regresi UI", () => {
       "src/app/app/inventori/actions.ts",
       "src/app/app/inventori/photo-actions.ts",
       "src/app/app/inventori/opname/actions.ts",
+      "src/app/app/pengaturan/actions.ts",
+      "src/app/app/pengaturan/master-admin-actions.ts",
+      "src/app/app/pengaturan/photo-actions.ts",
+      "src/app/app/pengaturan/lokalisasi/actions.ts",
+      "src/app/app/pengaturan/profil/actions.ts",
+      "src/app/app/pengaturan/role/actions.ts",
+      "src/app/app/pengaturan/usage/actions.ts",
     ]) {
       expect(read(file), file).not.toContain("revalidatePath");
     }
