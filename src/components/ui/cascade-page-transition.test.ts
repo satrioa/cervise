@@ -15,4 +15,9 @@ describe("overlay tidak menelan klik", () => {
     const source = read("src/components/ui/sheet.tsx");
     expect(source).toContain("data-ending-style:pointer-events-none");
   });
+
+  it("event transisi dilepas dari commit aksi yang memanggilnya", () => {
+    const source = read("src/components/layout/page-transition.tsx");
+    expect(source).toContain("window.setTimeout(() => window.dispatchEvent(new Event(\"kaggo:transition\")), 0)");
+  });
 });

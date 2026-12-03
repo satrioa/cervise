@@ -60,7 +60,9 @@ export function PageTransition() {
 /** Putar transisi penuh (IN lalu OUT) setelah data berubah. */
 export function playPageTransition() {
   if (typeof window === "undefined") return;
-  window.dispatchEvent(new Event("kaggo:transition"));
+  // Jangan mount overlay di commit React yang sama dengan router.refresh()/
+  // revalidasi RSC dari aksi pemanggil — kombinasi itu pernah membuat tree mati.
+  window.setTimeout(() => window.dispatchEvent(new Event("kaggo:transition")), 0);
 }
 
 /** Transisi IN dan tahan; OUT diputar saat halaman tujuan selesai render. */
