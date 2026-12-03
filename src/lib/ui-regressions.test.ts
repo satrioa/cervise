@@ -71,6 +71,12 @@ describe("regresi UI", () => {
       "src/app/app/actions/branch-scope.ts",
       "src/app/app/sparepart/actions.ts",
       "src/app/app/sparepart/central-actions.ts",
+      "src/app/app/customer/actions.ts",
+      "src/app/app/cabang/actions.ts",
+      "src/app/app/karyawan/actions.ts",
+      "src/app/app/inventori/actions.ts",
+      "src/app/app/inventori/photo-actions.ts",
+      "src/app/app/inventori/opname/actions.ts",
     ]) {
       expect(read(file), file).not.toContain("revalidatePath");
     }

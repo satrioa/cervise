@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { getActiveTenant, type Actor } from "@/lib/supabase/actor";
 import { isEmployeeTargetInOrganization, isManagerRole } from "@/lib/auth/authorization";
 import { canAccessActor } from "@/lib/rbac";
@@ -271,7 +270,6 @@ export async function createKaryawan(input: CreateKaryawanInput): Promise<{ empl
     throw new Error(detail);
   }
   await applyPin(employee.id as string, input.pin);
-  revalidatePath("/app/karyawan");
   return { employeeId: employee.id as string, profileId: uid, tempPassword };
 }
 
@@ -456,7 +454,6 @@ export async function updateKaryawan(input: UpdateKaryawanInput) {
   }
 
   await applyPin(input.employeeId, input.pin);
-  revalidatePath("/app/karyawan");
   return { ok: true as const };
 }
 
@@ -504,7 +501,6 @@ export async function setKaryawanActive(employeeId: string, active: boolean) {
     .select("id")
     .single();
   if (error || !employee) throw new Error(error?.message ?? "Karyawan tidak ditemukan");
-  revalidatePath("/app/karyawan");
   return { ok: true as const };
 }
 
@@ -554,6 +550,5 @@ export async function deleteKaryawan(profileId: string, employeeId: string) {
   const { error: authError } = await admin.auth.admin.deleteUser(profileId);
   if (authError) throw new Error(authError.message);
 
-  revalidatePath("/app/karyawan");
   return { ok: true as const };
 }

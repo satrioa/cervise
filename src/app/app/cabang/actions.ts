@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { getActiveTenant } from "@/lib/supabase/actor";
 import { canAccessActor } from "@/lib/rbac";
 import { normalizeAppRole } from "@/lib/nav/manifest";
@@ -76,7 +75,6 @@ export async function createCabang(form: { name: string; alamat: string; telepon
     is_active: true,
   });
   if (error) throw new Error(error.message);
-  revalidatePath("/app/cabang");
   return { ok: true };
 }
 
@@ -85,7 +83,6 @@ export async function toggleCabangActive(id: string, enabled: boolean) {
   requireCabangAccess({ role, permissions });
   const { error } = await supabase.from("branches").update({ is_active: enabled }).eq("id", id).eq("organization_id", orgId);
   if (error) throw new Error(error.message);
-  revalidatePath("/app/cabang");
   return { ok: true };
 }
 
@@ -94,7 +91,6 @@ export async function toggleCabangIntensif(id: string, enabled: boolean) {
   requireCabangAccess({ role, permissions });
   const { error } = await supabase.from("branches").update({ is_intensif_enabled: enabled }).eq("id", id).eq("organization_id", orgId);
   if (error) throw new Error(error.message);
-  revalidatePath("/app/cabang");
   return { ok: true };
 }
 
@@ -123,7 +119,6 @@ export async function updateCabangIntensif(
     .eq("id", id)
     .eq("organization_id", orgId);
   if (error) throw new Error(error.message);
-  revalidatePath("/app/cabang");
   return { ok: true };
 }
 
@@ -143,7 +138,6 @@ export async function updateCabangTarget(
     .eq("id", id)
     .eq("organization_id", orgId);
   if (error) throw new Error(error.message);
-  revalidatePath("/app/cabang");
   return { ok: true };
 }
 
@@ -162,7 +156,6 @@ export async function updateCabangCardVisibility(
     .eq("id", id)
     .eq("organization_id", orgId);
   if (error) throw new Error(error.message);
-  revalidatePath("/app/cabang");
   return { ok: true };
 }
 
@@ -217,7 +210,6 @@ export async function updateCabang(id: string, form: { name: string; alamat: str
   if (name.length > 50) throw new Error("Nama maksimal 50 karakter");
   const { error } = await supabase.from("branches").update({ name, city: form.alamat.trim() || null, phone: form.telepon.trim() || null }).eq("id", id).eq("organization_id", orgId);
   if (error) throw new Error(error.message);
-  revalidatePath("/app/cabang");
   return { ok: true };
 }
 
@@ -236,6 +228,5 @@ export async function updateCabangWorkHours(
     .eq("id", id)
     .eq("organization_id", orgId);
   if (error) throw new Error(error.message);
-  revalidatePath("/app/cabang");
   return { ok: true };
 }

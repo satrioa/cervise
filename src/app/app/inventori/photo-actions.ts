@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { getActiveTenant } from "@/lib/supabase/actor";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { canAccessActor } from "@/lib/rbac";
@@ -71,8 +70,6 @@ export async function uploadProductPhoto(productId: string, formData: FormData) 
     product.image_url?.startsWith(`products/${product.id}/`) ? product.image_url : null,
   );
 
-  revalidatePath("/app/inventori");
-  revalidatePath("/app/penjualan");
   return {
     ok: true as const,
     url: publicPhotoUrl(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", path),

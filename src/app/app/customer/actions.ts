@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { getActiveTenant } from "@/lib/supabase/actor";
 import { canAccessActor } from "@/lib/rbac";
 import { applyBranchScope } from "@/lib/supabase/branch-scope";
@@ -130,7 +129,6 @@ export async function createCustomer(form: { name: string; phone: string }) {
   if (dup?.id) throw new Error("HP sudah terdaftar di cabang ini");
   const { error } = await supabase.from("cervise_customers").insert({ branch_id: branchId, name, phone: norm, tags: [] });
   if (error) throw new Error(error.message);
-  revalidatePath("/app/customer");
   return { ok: true };
 }
 
@@ -147,7 +145,6 @@ export async function updateCustomer(id: string, form: { name: string; phone: st
   if (dup?.id) throw new Error("HP sudah terdaftar di cabang ini");
   const { error } = await supabase.from("cervise_customers").update({ name, phone: norm }).eq("id", id).eq("branch_id", branchId);
   if (error) throw new Error(error.message);
-  revalidatePath("/app/customer");
   return { ok: true };
 }
 
@@ -161,7 +158,6 @@ export async function deleteCustomer(id: string) {
   if ((count ?? 0) > 0) throw new Error("Customer punya servis, tidak bisa dihapus");
   const { error } = await supabase.from("cervise_customers").delete().eq("id", id).eq("branch_id", branchId);
   if (error) throw new Error(error.message);
-  revalidatePath("/app/customer");
   return { ok: true };
 }
 

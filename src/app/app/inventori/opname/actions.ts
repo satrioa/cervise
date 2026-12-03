@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { getActiveTenant } from "@/lib/supabase/actor";
 import type { InventoryProduct } from "@/lib/operational/inventori";
 import {
@@ -153,7 +152,6 @@ export async function createSession(domain: Domain, note: string): Promise<strin
     );
   if (linesError) throw new Error(linesError.message);
 
-  revalidatePath("/app/inventori/opname");
   return session.id as string;
 }
 
@@ -197,8 +195,6 @@ export async function postSession(id: string): Promise<void> {
   const a = await actor();
   const { error } = await a.supabase.rpc("post_stock_opname", { p_session_id: id });
   if (error) throw new Error(error.message);
-  revalidatePath("/app/inventori/opname");
-  revalidatePath(`/app/inventori/opname/${id}`);
 }
 
 export async function cancelSession(id: string): Promise<void> {
@@ -210,6 +206,4 @@ export async function cancelSession(id: string): Promise<void> {
     .eq("branch_id", a.branchId!)
     .eq("status", "DRAFT");
   if (error) throw new Error(error.message);
-  revalidatePath("/app/inventori/opname");
-  revalidatePath(`/app/inventori/opname/${id}`);
 }

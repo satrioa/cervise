@@ -3,7 +3,6 @@
 import { getActiveTenant } from "@/lib/supabase/actor";
 import { canAccessActor } from "@/lib/rbac";
 import { applyBranchScope } from "@/lib/supabase/branch-scope";
-import { revalidatePath } from "next/cache";
 import { groupInventoryProducts, summarizeInventory, type InventoryGroup, type InventoryProduct, type InventorySummary } from "@/lib/operational/inventori";
 import { prepareInventoriImport, type InventoriImportRow } from "@/lib/inventori/import";
 
@@ -130,8 +129,6 @@ export async function updateProductVariant(input: UpdateProductVariantInput): Pr
   );
   if (error) throw new Error(error.message);
 
-  revalidatePath("/app/inventori");
-  revalidatePath("/app/penjualan");
 }
 
 /**
@@ -188,7 +185,5 @@ export async function importInventori(rows: InventoriImportRow[]): Promise<{ ins
     if (error) throw new Error(error.message);
   }
 
-  revalidatePath("/app/inventori");
-  revalidatePath("/app/penjualan");
   return { inserted: products.length };
 }

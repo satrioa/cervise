@@ -13,7 +13,7 @@ describe("stock opname actions wiring", () => {
     expect(actions).toContain("await poster()");
     expect(actions).toContain('rpc("post_stock_opname"');
     expect(actions).toContain("Role ini tidak boleh memposting opname");
-    expect(actions).toContain('revalidatePath("/app/inventori/opname")');
+    expect(actions).not.toContain("revalidatePath");
   });
 
   it("pembatalan sesi tetap hanya untuk admin", () => {
