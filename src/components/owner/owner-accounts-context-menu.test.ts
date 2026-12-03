@@ -14,7 +14,7 @@ describe("owner accounts context menu", () => {
     const body = actions.slice(actions.indexOf("export async function deleteOwnerAccount"));
     expect(body).toContain('throw new Error("Tidak bisa menghapus akun sendiri")');
     expect(body).toContain("auth.admin.deleteUser(userId)");
-    expect(body).toContain('revalidatePath("/owner/accounts")');
+    expect(body).not.toMatch(/revalidatePath\((?:"|`)\/owner/);
   });
 
   it("setAccountActive updates platform admin and profile flags too", () => {

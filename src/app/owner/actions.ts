@@ -316,8 +316,6 @@ export async function savePackage(input: {
   const { error } = await query;
   if (error) throw error;
 
-  revalidatePath("/owner/packages");
-  revalidatePath("/owner");
   revalidatePath("/");
   return { id: input.id ?? null };
 }
@@ -344,8 +342,6 @@ export async function deletePackage(id: string) {
   const { error } = await supabase.from("packages").delete().eq("id", id);
   if (error) throw error;
 
-  revalidatePath("/owner/packages");
-  revalidatePath("/owner");
   revalidatePath("/");
   return { ok: true };
 }
@@ -492,7 +488,6 @@ export async function updateTenantMetaPhoneNumber(input: {
     .eq("id", input.organizationId);
   if (error) throw error;
 
-  revalidatePath(`/owner/tenants/${input.organizationId}`);
   return { ok: true, displayName };
 }
 
@@ -581,8 +576,6 @@ async function createTenantInner(input: {
     console.warn("gagal menandai must_change_password untuk owner", ownerId, flagError.message);
   }
 
-  revalidatePath("/owner");
-  revalidatePath("/owner/tenants");
   return {
     ok: true,
     id: organizationId as string,
@@ -618,9 +611,6 @@ export async function archiveTenant(input: { organizationId: string; confirmName
     .eq("id", input.organizationId);
   if (error) throw error;
 
-  revalidatePath("/owner");
-  revalidatePath("/owner/tenants");
-  revalidatePath(`/owner/tenants/${input.organizationId}`);
   return { ok: true };
 }
 
@@ -650,8 +640,6 @@ export async function deleteTenantPermanently(input: { organizationId: string; c
   const { error } = await admin.from("organizations").delete().eq("id", input.organizationId);
   if (error) throw error;
 
-  revalidatePath("/owner");
-  revalidatePath("/owner/tenants");
   return { ok: true };
 }
 
@@ -664,9 +652,6 @@ export async function approveInvoice(input: { invoiceId: string; note: string })
   });
   if (error) throw error;
 
-  revalidatePath("/owner");
-  revalidatePath("/owner/billing");
-  revalidatePath("/owner/tenants");
   revalidatePath("/app/pengaturan/subscription");
   return { ok: true };
 }
@@ -680,9 +665,6 @@ export async function rejectInvoice(input: { invoiceId: string; reason: string }
   });
   if (error) throw error;
 
-  revalidatePath("/owner");
-  revalidatePath("/owner/billing");
-  revalidatePath("/owner/tenants");
   return { ok: true };
 }
 
@@ -721,10 +703,6 @@ export async function extendTenantSubscription(input: {
   });
   if (error) throw error;
 
-  revalidatePath("/owner");
-  revalidatePath("/owner/billing");
-  revalidatePath("/owner/tenants");
-  revalidatePath(`/owner/tenants/${input.organizationId}`);
   revalidatePath("/app/pengaturan/subscription");
   return { ok: true };
 }
@@ -758,9 +736,6 @@ export async function adjustTenantSubscription(input: {
   });
   if (error) throw error;
 
-  revalidatePath("/owner");
-  revalidatePath("/owner/tenants");
-  revalidatePath(`/owner/tenants/${input.organizationId}`);
   revalidatePath("/app/pengaturan/subscription");
   return { ok: true };
 }
@@ -805,9 +780,6 @@ export async function updateTenantSubscription(input: {
   });
   if (error) throw error;
 
-  revalidatePath("/owner");
-  revalidatePath("/owner/tenants");
-  revalidatePath(`/owner/tenants/${input.organizationId}`);
   return { ok: true };
 }
 
@@ -903,8 +875,6 @@ export async function setEmployeeActive(input: { employeeId: string; active: boo
     .eq("id", input.employeeId);
   if (error) throw error;
 
-  revalidatePath("/owner/accounts");
-  revalidatePath("/owner/tenants");
   return { ok: true };
 }
 
@@ -923,8 +893,6 @@ export async function setAccountActive(input: { userId: string; active: boolean 
   const profileUpdate = await admin.from("profiles").update({ is_active: input.active }).eq("id", input.userId);
   if (profileUpdate.error) throw profileUpdate.error;
 
-  revalidatePath("/owner/accounts");
-  revalidatePath("/owner/tenants");
   return { ok: true };
 }
 
@@ -952,9 +920,6 @@ export async function deleteOwnerAccount(input: { userId: string }) {
   const { error } = await admin.auth.admin.deleteUser(userId);
   if (error) throw error;
 
-  revalidatePath("/owner");
-  revalidatePath("/owner/accounts");
-  revalidatePath("/owner/tenants");
   return { ok: true };
 }
 
@@ -1002,7 +967,6 @@ export async function updatePlatformSettings(input: {
     .eq("id", true);
   if (error) throw error;
 
-  revalidatePath("/owner/settings");
   return { ok: true };
 }
 
@@ -1045,7 +1009,6 @@ export async function updatePromoSettings(input: {
   if (error) throw error;
 
   revalidatePath("/");
-  revalidatePath("/owner/settings");
   return { ok: true };
 }
 
@@ -1079,8 +1042,6 @@ export async function createPlatformIncident(input: {
   });
   if (error) throw error;
 
-  revalidatePath("/owner");
-  revalidatePath("/owner/settings");
   return { ok: true };
 }
 
@@ -1126,7 +1087,6 @@ export async function saveTopupPackage(input: {
     metadata: row as never,
   });
 
-  revalidatePath("/owner/settings");
   revalidatePath("/app/pengaturan/usage");
   return { ok: true };
 }
@@ -1139,7 +1099,6 @@ export async function setTopupPackageActive(id: string, isActive: boolean) {
     .update({ is_active: isActive })
     .eq("id", id);
   if (error) throw error;
-  revalidatePath("/owner/settings");
   revalidatePath("/app/pengaturan/usage");
   return { ok: true };
 }
@@ -1160,7 +1119,6 @@ export async function adjustTenantWaQuota(
     p_reason: reason,
   });
   if (error) throw error;
-  revalidatePath(`/owner/tenants/${organizationId}`);
   revalidatePath("/app/pengaturan/usage");
   return { ok: true };
 }
@@ -1172,7 +1130,6 @@ export async function retryPaymentFulfillment(invoiceId: string) {
     p_invoice_id: invoiceId,
   });
   if (error) throw error;
-  revalidatePath("/owner/billing");
   revalidatePath("/app/pengaturan/usage");
   return { ok: true };
 }

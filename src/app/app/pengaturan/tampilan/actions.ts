@@ -48,7 +48,6 @@ export async function saveLacakAppearance(input: {
   if (error) throw new Error(error.message);
   if (!data) throw new Error("Organisasi tidak ditemukan");
 
-  revalidatePath("/app/pengaturan/tampilan");
   // Pelanggan membuka /{slug}/lacak, jadi path itu harus disegarkan juga.
   const slug = (data as { slug?: string | null }).slug;
   if (slug) {
@@ -154,7 +153,6 @@ export async function saveLacakBranding(input: {
     .eq("id", actor.orgId);
 
   if (error) throw new Error(error.message);
-  revalidatePath("/app/pengaturan/tampilan");
   return { ok: true };
 }
 
@@ -226,7 +224,6 @@ export async function uploadLacakBanner(formData: FormData) {
   }
 
   await hapusObjek(previous);
-  revalidatePath("/app/pengaturan/tampilan");
   return { ok: true, urls: urlsBanner(next) };
 }
 
@@ -255,7 +252,6 @@ export async function removeLacakBanner(index: number) {
   if (error) throw new Error(error.message);
 
   await hapusObjek(removed);
-  revalidatePath("/app/pengaturan/tampilan");
   return { ok: true, urls: urlsBanner(next) };
 }
 
@@ -307,7 +303,6 @@ export async function uploadLacakLogo(formData: FormData) {
   }
 
   await hapusObjek(previous);
-  revalidatePath("/app/pengaturan/tampilan");
   return { ok: true, url: publicPhotoUrl(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", path) };
 }
 
@@ -324,7 +319,6 @@ export async function removeLacakLogo() {
   if (error) throw new Error(error.message);
 
   await hapusObjek(data?.logo_url ?? null);
-  revalidatePath("/app/pengaturan/tampilan");
   return { ok: true };
 }
 
@@ -336,7 +330,6 @@ export async function saveReceiptAppearance(input: { footerText: string }) {
     .update({ receipt_footer_text: receiptFooterText })
     .eq("id", actor.orgId);
   if (error) throw new Error(error.message);
-  revalidatePath("/app/pengaturan/nota");
   return { ok: true, receiptFooterText };
 }
 
@@ -374,7 +367,6 @@ export async function uploadReceiptLogo(formData: FormData) {
   }
 
   await hapusObjek(previous);
-  revalidatePath("/app/pengaturan/nota");
   return { ok: true, url: publicPhotoUrl(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", path) };
 }
 
@@ -397,7 +389,6 @@ export async function removeReceiptLogo() {
   if (error) throw new Error(error.message);
 
   await hapusObjek(previous);
-  revalidatePath("/app/pengaturan/nota");
   return { ok: true };
 }
 

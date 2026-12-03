@@ -61,6 +61,17 @@ describe("regresi UI", () => {
     expect(read("src/components/servis/servis-form.tsx")).not.toContain("router.refresh()");
   });
 
+  it("aksi owner tidak revalidate rute /owner dari server action", () => {
+    const owner = read("src/app/owner/actions.ts");
+    expect(owner).not.toMatch(/revalidatePath\((?:"|`)\/owner/);
+  });
+
+  it("aksi tampilan hanya revalidate halaman lacak publik", () => {
+    const tampilan = read("src/app/app/pengaturan/tampilan/actions.ts");
+    expect(tampilan).not.toMatch(/revalidatePath\("\/app\/pengaturan/);
+    expect(tampilan).toContain("revalidatePath(`/${slug}/lacak`)");
+  });
+
   it("action servis tidak revalidate saat dipanggil dari client transition", () => {
     const source = read("src/app/app/servis/sparepart-actions.ts");
     expect(source).not.toContain("revalidatePath");

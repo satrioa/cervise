@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { CheckIcon, MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -63,6 +64,7 @@ const DENSITY_LABEL: Record<(typeof LACAK_DENSITIES)[number], string> = {
 };
 
 export function StoreAppearancePage({ initial, tenant }: { initial: LacakAppearance; tenant: PublicTenant }) {
+  const router = useRouter();
   const [tenantData, setTenant] = useState<PublicTenant>(tenant);
   const [draft, setDraft] = useState<LacakAppearance>(initial);
   const [saving, setSaving] = useState(false);
@@ -85,6 +87,7 @@ export function StoreAppearancePage({ initial, tenant }: { initial: LacakAppeara
     try {
       await saveLacakAppearance(draft);
       playPageTransition();
+      router.refresh();
       toast.success("Tampilan Lacak diperbarui");
     } catch (e: any) {
       toast.error(e?.message ?? "Gagal menyimpan");
