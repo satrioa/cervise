@@ -20,4 +20,12 @@ describe("overlay tidak menelan klik", () => {
     const source = read("src/components/layout/page-transition.tsx");
     expect(source).toContain("window.setTimeout(() => window.dispatchEvent(new Event(\"kaggo:transition\")), 0)");
   });
+
+  it("tidak me-remount overlay saat trigger berubah", () => {
+    const source = read("src/components/ui/CascadePageTransition.tsx");
+    expect(source).not.toContain("key={trigger}");
+    expect(source).toContain("variants={panelVariants}");
+    expect(source).toContain("custom={i}");
+    expect(source).toContain('transitionState === "enter"');
+  });
 });

@@ -63,7 +63,9 @@ export default function CascadePageTransition({
   holdAtCovered = false,
   initialCovered = false,
 }: CascadePageTransitionProps) {
-  const [transitionState, setTransitionState] = useState(initialCovered ? "covered" : "idle");
+  const [transitionState, setTransitionState] = useState<
+    "idle" | "enter" | "entering" | "covered" | "exiting"
+  >(initialCovered ? "covered" : "idle");
   const onViewSwapRef = useRef(onViewSwap);
 
   useEffect(() => {
@@ -72,7 +74,9 @@ export default function CascadePageTransition({
 
   useEffect(() => {
     if (trigger > 0) {
-      setTimeout(() => setTransitionState("entering"), 0);
+      // Reset instan ke posisi awal sebelum animasi masuk.
+      setTransitionState("enter");
+      const enterTimeout = setTimeout(() => setTransitionState("entering"), 0);
 
       const maxMultiplier = Math.floor((columns - 1) / 2);
       const maxStagger = maxMultiplier * staggerDelay;
@@ -99,6 +103,7 @@ export default function CascadePageTransition({
           );
 
       return () => {
+        clearTimeout(enterTimeout);
         clearTimeout(coverTimeout);
         if (exitTimeout) clearTimeout(exitTimeout);
         if (idleTimeout) clearTimeout(idleTimeout);
@@ -139,8 +144,6 @@ export default function CascadePageTransition({
 
   const isVertical = direction === "top" || direction === "bottom";
   const isOutToIn = mode === "out-to-in";
-  const startCovered = initialCovered && trigger === 0;
-
   const getTransform = (state: "enter" | "exit") => {
     if (isVertical) {
       const isEnterBottom = direction === "bottom";
@@ -163,28 +166,46 @@ export default function CascadePageTransition({
     }
   };
 
+  const delayFor = (i: number) => {
+    const centerIndex = (columns - 1) / 2;
+    const distanceFromCenter = Math.abs(i - centerIndex);
+    const minDistance = columns % 2 === 0 ? 0.5 : 0;
+    const delayMultiplier = distanceFromCenter - minDistance;
+    const maxMultiplier = Math.floor((columns - 1) / 2);
+    const finalDelayMultiplier = isOutToIn
+      ? maxMultiplier - delayMultiplier
+      : delayMultiplier;
+    return Math.max(0, finalDelayMultiplier * staggerDelay);
+  };
+
+  const panelVariants = {
+    enter: { ...getTransform("enter"), transition: { duration: 0 } },
+    entering: (i: number) => ({
+      x: 0,
+      y: 0,
+      transition: { duration, ease, delay: delayFor(i) },
+    }),
+    covered: { x: 0, y: 0, transition: { duration: 0 } },
+    exiting: (i: number) => ({
+      ...getTransform("exit"),
+      transition: { duration, ease, delay: delayFor(i) },
+    }),
+    idle: { ...getTransform("exit"), transition: { duration: 0 } },
+  };
+
+  const isResetting = transitionState === "enter";
   const panels = Array.from({ length: columns }, (_, i) => i);
 
   return (
     <div
-      key={trigger}
       className={cn(
         "pointer-events-none fixed inset-0 z-[100] flex h-full w-full overflow-hidden",
         isVertical ? "flex-row" : "flex-col",
         className,
       )}
+      style={{ visibility: isResetting ? "hidden" : "visible" }}
     >
       {panels.map((i) => {
-        const centerIndex = (columns - 1) / 2;
-        const distanceFromCenter = Math.abs(i - centerIndex);
-        const minDistance = columns % 2 === 0 ? 0.5 : 0;
-        const delayMultiplier = distanceFromCenter - minDistance;
-        const maxMultiplier = Math.floor((columns - 1) / 2);
-        const finalDelayMultiplier = isOutToIn
-          ? maxMultiplier - delayMultiplier
-          : delayMultiplier;
-
-        const delay = Math.max(0, finalDelayMultiplier * staggerDelay);
         const color = colors[i % colors.length];
 
         const leadingColor =
@@ -214,27 +235,16 @@ export default function CascadePageTransition({
           trailingClasses += " bottom-0 left-0 right-0";
         }
 
-        const isCoveredOrEntering =
-          transitionState === "entering" || transitionState === "covered";
-
-        const initialPos = startCovered ? { x: "0%", y: "0%" } : getTransform("enter");
-        const targetPos = isCoveredOrEntering
-          ? { x: "0%", y: "0%" }
-          : getTransform("exit");
-
         // Overlay ini murni visual. Panel tidak boleh menerima klik, kalau
         // tidak klik nav (atau apa pun di bawahnya) tertelan selama animasi
         // dan terasa "kadang bisa, kadang tidak".
         return (
           <motion.div
             key={i}
-            initial={initialPos}
-            animate={targetPos}
-            transition={{
-              duration: duration,
-              ease: ease,
-              delay: delay,
-            }}
+            variants={panelVariants}
+            custom={i}
+            initial={false}
+            animate={transitionState}
             className={cn(
               "pointer-events-none relative flex flex-1 items-center justify-center overflow-hidden",
               panelClassName,
