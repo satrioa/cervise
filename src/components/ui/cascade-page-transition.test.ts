@@ -16,9 +16,11 @@ describe("overlay tidak menelan klik", () => {
     expect(source).toContain("data-ending-style:pointer-events-none");
   });
 
-  it("event transisi dilepas dari commit aksi yang memanggilnya", () => {
+  it("page transition dimatikan seluruhnya", () => {
     const source = read("src/components/layout/page-transition.tsx");
-    expect(source).toContain("window.setTimeout(() => window.dispatchEvent(new Event(\"kaggo:transition\")), 0)");
+    expect(source).toContain("return null");
+    expect(source).not.toContain("dispatchEvent");
+    expect(source).not.toContain("useTheme");
   });
 
   it("tidak me-remount overlay saat trigger berubah", () => {
