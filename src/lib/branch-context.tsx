@@ -1,11 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { setBranchScope } from "@/app/app/actions/branch-scope";
 import { sfx } from "@/lib/sound";
-import { playPageTransition } from "@/components/layout/page-transition";
 
 export type Branch = {
   id: string;
@@ -78,7 +76,6 @@ export function BranchProvider({
   /** Scope aktif dari server: `all` atau id cabang. */
   initialScope?: string | null;
 }) {
-  const router = useRouter();
   const hasServerBranches = Boolean(initialBranches && initialBranches.length > 0);
 
   const seeded = React.useMemo(() => {
@@ -171,11 +168,10 @@ export function BranchProvider({
         window.dispatchEvent(new CustomEvent("cervise-branch-change", { detail: next }));
       }
       // Sumber kebenaran adalah cookie server; label saja tidak cukup.
-      // `router.refresh()` membuat ulang server components dengan scope baru.
+      // Reload penuh menghindari commit RSC yang sebelumnya membuat tree mati.
       setBranchScope(next.id)
         .then(() => {
-          playPageTransition();
-          router.refresh();
+          window.location.reload();
         })
         .catch(() => {
           setBranchState(previous);
@@ -184,7 +180,7 @@ export function BranchProvider({
           }
         });
     },
-    [branch, fixedBranchId, router],
+    [branch, fixedBranchId],
   );
 
   // listen for external changes (e.g., from other tabs)

@@ -61,6 +61,13 @@ describe("regresi UI", () => {
     expect(read("src/components/servis/servis-form.tsx")).not.toContain("router.refresh()");
   });
 
+  it("pindah cabang memakai reload penuh tanpa transisi RSC", () => {
+    const source = read("src/lib/branch-context.tsx");
+    expect(source).toContain("window.location.reload()");
+    expect(source).not.toContain("router.refresh()");
+    expect(source).not.toContain("playPageTransition()");
+  });
+
   it("aksi onboarding tidak revalidate saat dipanggil dari client transition", () => {
     expect(read("src/app/onboarding/actions.ts")).not.toContain("revalidatePath");
   });
