@@ -111,6 +111,7 @@ function CompactShellInner({
   const scrollDelta = useRef(0);
   const contentRef = useRef<HTMLElement | null>(null);
   const pathname = usePathname();
+  const bareChrome = pathname === "/app/servis/baru" || pathname.startsWith("/app/servis/baru/");
   const t = useTranslations("nav");
   const role = normalizeAppRole(actor.role);
 
@@ -229,6 +230,7 @@ function CompactShellInner({
         className="group/shell flex h-svh w-full flex-col overflow-hidden bg-canvas text-neutral-900 dark:text-neutral-100"
       >
         <PageTransition />
+        {!bareChrome ? (
         <header className="hidden shrink-0 px-4 pt-3 sm:px-6 sm:pt-4 lg:block lg:px-8">
           <div className="flex w-full items-center gap-2">
             <nav
@@ -312,11 +314,16 @@ function CompactShellInner({
           </div>
         </div>
       </header>
+        ) : null}
 
       <main
         ref={contentRef}
         onScroll={handleContentScroll}
-        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-y-auto pt-[calc(3.25rem_+_env(safe-area-inset-top))] pb-[calc(5rem_+_env(safe-area-inset-bottom))] lg:pt-0 lg:pb-32"
+        className={`min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-y-auto ${
+          bareChrome
+            ? "pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] lg:pt-0 lg:pb-0"
+            : "pt-[calc(3.25rem_+_env(safe-area-inset-top))] pb-[calc(5rem_+_env(safe-area-inset-bottom))] lg:pt-0 lg:pb-32"
+        }`}
       >
           {/* `h-full` menjaga rantai tinggi halaman (POS mengisi sisa `main`). */}
           <MainNavTransitionOutlet pageClassName="h-full">
@@ -324,18 +331,22 @@ function CompactShellInner({
           </MainNavTransitionOutlet>
       </main>
 
-      <CompactDockNav
-        role={actor.role}
-        hidden={dockHidden}
-        onOpenMenu={() => setMenuOpen(true)}
-      />
+      {!bareChrome ? (
+        <>
+          <CompactDockNav
+            role={actor.role}
+            hidden={dockHidden}
+            onOpenMenu={() => setMenuOpen(true)}
+          />
 
-      <CompactBottomBar
-        role={actor.role}
-        fullName={actor.fullName}
-        email={actor.email}
-        avatarUrl={actor.avatarUrl}
-      />
+          <CompactBottomBar
+            role={actor.role}
+            fullName={actor.fullName}
+            email={actor.email}
+            avatarUrl={actor.avatarUrl}
+          />
+        </>
+      ) : null}
 
       </div>
     </MainNavTransitionProvider>
