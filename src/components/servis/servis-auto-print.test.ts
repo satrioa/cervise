@@ -2,31 +2,20 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-/**
- * Nota servis dicetak otomatis setelah servis tersimpan. Nomor servis baru ada
- * setelah baris dibuat, jadi detail diambil ulang dan printer dipanggil lewat
- * jalur yang sama dengan tombol cetak manual di halaman servis.
- */
-describe("cetak nota otomatis setelah servis dibuat", () => {
+describe("alur tambah servis", () => {
   const form = readFileSync(
     join(process.cwd(), "src", "components", "servis", "servis-form.tsx"),
     "utf8",
   );
 
-  it("mencetak setelah create berhasil, bukan sebelumnya", () => {
-    const create = form.indexOf("await createServis(");
-    const print = form.indexOf("printNota(res.id)");
-    expect(create).toBeGreaterThan(-1);
-    expect(print).toBeGreaterThan(create);
+  it("setelah simpan mengarah ke halaman sukses, bukan auto-print", () => {
+    expect(form).toContain("/app/servis/baru/berhasil?id=");
+    expect(form).not.toContain("printNota(");
+    expect(form).not.toContain("printReceipt(");
   });
 
-  it("memakai nota servis yang sama dengan halaman servis", () => {
-    expect(form).toContain('kind: "service"');
-    expect(form).toContain("renderThermalHtml");
-    expect(form).toContain("publicTrackingUrl");
-  });
-
-  it("kegagalan cetak tidak menggagalkan servis yang sudah tersimpan", () => {
-    expect(form).toMatch(/catch \(error\)[\s\S]{0,160}Gagal mencetak nota servis/);
+  it("tombol batal kembali ke beranda dengan konfirmasi discard", () => {
+    expect(form).toContain("confirmLeave()");
+    expect(form).toContain('window.location.assign("/app")');
   });
 });

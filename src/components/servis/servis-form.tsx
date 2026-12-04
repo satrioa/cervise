@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -18,73 +17,21 @@ import { KondisiAwalForm } from "./kondisi-awal-form";
 import { teknisiLabel } from "@/lib/servis-technisi-label";
 import { toast } from "sonner";
 import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
-import { createServis, getServisDetail, getTeknisi, updateKondisiAwal } from "@/app/app/servis/actions";
-import { publicTrackingUrl, renderThermalHtml, toPrintData, type PrintContext } from "@/components/print-templates";
-import { printReceipt } from "@/lib/printer";
-import { useBranchOptional } from "@/lib/branch-context";
-import { useTenantOptional } from "@/lib/tenant-context";
-import { getReceiptAppearance } from "@/app/app/pengaturan/tampilan/actions";
-import { createClient } from "@/lib/supabase/client";
+import { createServis, getTeknisi, updateKondisiAwal } from "@/app/app/servis/actions";
 import { playPageTransition } from "@/components/layout/page-transition";
 import type { KondisiAwal } from "@/lib/servis-constants";
 import { friendlyErrorMessage } from "@/lib/error-message";
 import { firstFieldError, validateServisForm } from "./servis-form-validation";
 
 type ServisFormProps = {
-  onSuccess?: () => void;
+  closeGuardRef?: MutableRefObject<(() => boolean) | null>;
+  onSuccess?: (id: string) => void;
   onCancel?: () => void;
 };
 
-export function ServisForm({ onSuccess, onCancel }: ServisFormProps) {
-  const router = useRouter();
+export function ServisForm({ closeGuardRef, onSuccess, onCancel }: ServisFormProps = {}) {
   // Satu kunci per percobaan simpan: retry aksi yang sama tidak membuat tiket kedua.
   const idempotencyKeyRef = useRef<string | null>(null);
-  const branchCtx = useBranchOptional();
-  const tenantCtx = useTenantOptional();
-  const activeTenant = useMemo(
-    () => tenantCtx?.tenants.find((t) => t.id === tenantCtx.activeOrgId) ?? null,
-    [tenantCtx?.tenants, tenantCtx?.activeOrgId],
-  );
-  const [receiptAppearance, setReceiptAppearance] = useState<{ logoUrl: string | null; footerText: string | null }>({ logoUrl: null, footerText: null });
-  const [branchInfo, setBranchInfo] = useState<{ address: string | null; phone: string | null }>({ address: null, phone: null });
-  const branch = branchCtx?.branch;
-  useEffect(() => {
-    if (!branch?.id || branch.id === "all") {
-      setBranchInfo({ address: null, phone: branch?.phone ?? null });
-      return;
-    }
-    let cancelled = false;
-    const supabase = createClient();
-    supabase
-      .from("branches")
-      .select("city, address, phone")
-      .eq("id", branch.id)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (cancelled) return;
-        const addr = (data?.city as string | null | undefined) ?? (data?.address as string | null | undefined) ?? null;
-        setBranchInfo({
-          address: addr,
-          phone: (data?.phone as string | null | undefined) ?? branch.phone ?? null,
-        });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [branch?.id, branch?.phone]);
-  // Header nota memakai brand organisasi; nama cabang sebagai badge pill.
-  const printContext = useMemo<PrintContext>(
-    () => ({
-      brandName: activeTenant?.name ?? null,
-      branchName: branch?.label ?? null,
-      address: branchInfo.address,
-      phone: branchInfo.phone ?? branch?.phone ?? null,
-      tenantSlug: activeTenant?.slug ?? null,
-      receiptLogoUrl: receiptAppearance.logoUrl,
-      receiptFooterText: receiptAppearance.footerText,
-    }),
-    [activeTenant?.name, activeTenant?.slug, branch?.label, branch?.phone, branchInfo.address, branchInfo.phone, receiptAppearance.logoUrl, receiptAppearance.footerText],
-  );
 
   // device
   const [merk, setMerk] = useState("");
@@ -124,30 +71,19 @@ export function ServisForm({ onSuccess, onCancel }: ServisFormProps) {
     getTeknisi().then(setTeknisiOpts).catch(() => {});
   }, []);
 
-  useEffect(() => {
-    getReceiptAppearance().then(setReceiptAppearance).catch(() => {});
-  }, [tenantCtx?.activeOrgId]);
-
   const isDirty =
     !!merk || !!tipe || !!imei1 || !!imei2 || kerusakan.length > 0 || kelengkapan.length > 0 || !!passwordValue || !!custName || !!custPhone || !!custAddr || !!teknisiId || garansiVal !== "" || priceEstimasi !== "";
 
   const { confirmLeave } = useUnsavedGuard(isDirty && !savedId, "Discard changes? Perubahan belum disimpan.");
+  if (closeGuardRef) closeGuardRef.current = confirmLeave;
 
-  /**
-   * Selesai satu servis: dialog dashboard memakai `onSuccess` (yang sudah
-   * menampilkan toast), sedangkan halaman `/app/servis/baru` perlu toast +
-   * kembali ke daftar sendiri.
-   */
-  const finish = () => {
+  const finish = (id: string) => {
     if (onSuccess) {
-      onSuccess();
+      onSuccess(id);
       return;
     }
-    toast.success("Servis baru tersimpan");
-    router.push("/app/servis");
+    window.location.assign(`/app/servis/baru/berhasil?id=${encodeURIComponent(id)}`);
   };
-
-  // handle before route leave via click handler will use confirmLeave
 
   const validate = () => {
     const errors = validateServisForm({
@@ -156,37 +92,6 @@ export function ServisForm({ onSuccess, onCancel }: ServisFormProps) {
     });
     setFieldErrors(errors);
     return firstFieldError(errors);
-  };
-
-  /**
-   * Nota servis langsung dicetak setelah create. Nomor servis baru ada setelah
-   * baris tersimpan, jadi detail diambil ulang lalu dikirim ke printer yang
-   * sama dengan tombol cetak di halaman servis. Kegagalan cetak tidak
-   * membatalkan servis yang sudah masuk.
-   */
-  const printNota = async (servisId: string) => {
-    try {
-      let appearance = receiptAppearance;
-      try {
-        appearance = await getReceiptAppearance();
-        setReceiptAppearance(appearance);
-      } catch {}
-      const detail = await getServisDetail(servisId);
-      const data = toPrintData(
-        detail,
-        { ...printContext, receiptLogoUrl: appearance.logoUrl, receiptFooterText: appearance.footerText },
-        detail,
-      );
-      const result = await printReceipt({
-        kind: "service",
-        html: renderThermalHtml(data),
-        trackingUrl: publicTrackingUrl(data.service.tenantSlug, data.service.trackingCode),
-        service: data,
-      });
-      if (!result.fallback) toast.success("Nota servis dikirim ke printer");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Gagal mencetak nota servis");
-    }
   };
 
   /** Memvalidasi lalu menyimpan servis. Satu jalur untuk dua pemicu. */
@@ -219,8 +124,6 @@ export function ServisForm({ onSuccess, onCancel }: ServisFormProps) {
         price_estimasi: priceEstimasi === "" ? null : Number(priceEstimasi),
       });
       playPageTransition();
-      // Cetak otomatis setelah servis tersimpan; jangan tunggu layar kondisi.
-      void printNota(res.id);
       return res;
     } catch (err: unknown) {
       setError(friendlyErrorMessage(err, "Gagal menyimpan"));
@@ -235,7 +138,7 @@ export function ServisForm({ onSuccess, onCancel }: ServisFormProps) {
     // Sudah tersimpan (mis. lewat Check Kondisi lalu switch kondisi dimatikan):
     // jangan buat servis kedua, langsung selesaikan.
     if (savedId) {
-      finish();
+      finish(savedId);
       return;
     }
     const res = await saveServis();
@@ -243,7 +146,7 @@ export function ServisForm({ onSuccess, onCancel }: ServisFormProps) {
     setSavedId(res.id);
     // "Ya" membuka langkah kondisi; "Tidak" langsung selesai.
     if (kondisiYa) setKondisiOpen(true);
-    else finish();
+    else finish(res.id);
   };
 
   const handleKondisiSave = async (data: KondisiAwal) => {
@@ -255,17 +158,19 @@ export function ServisForm({ onSuccess, onCancel }: ServisFormProps) {
       return;
     }
     playPageTransition();
-    finish();
+    finish(savedId);
   };
   const handleSkip = () => {
-    finish();
+    if (savedId) finish(savedId);
   };
 
   const handleCancel = () => {
     if (!confirmLeave()) return;
-    if (onCancel) onCancel();
-    else if (onSuccess) onSuccess();
-    else router.push("/app/servis");
+    if (onCancel) {
+      onCancel();
+      return;
+    }
+    window.location.assign("/app");
   };
 
   return (

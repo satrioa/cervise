@@ -335,13 +335,13 @@ export default function LaporanShiftClient() {
         </DialogContent>
       </Dialog>
 
-      {openingOpen ? (
-        <OpeningBalanceDialog
-          dismissible
-          onClose={() => setOpeningOpen(false)}
-          onOpened={handleOpened}
-        />
-      ) : null}
+      <OpeningBalanceDialog
+        open={openingOpen}
+        dismissible
+        onOpenChange={setOpeningOpen}
+        onClose={() => setOpeningOpen(false)}
+        onOpened={handleOpened}
+      />
 
       <ClosingDialog
         open={closingOpen}

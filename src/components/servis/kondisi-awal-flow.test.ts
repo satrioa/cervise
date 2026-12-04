@@ -104,8 +104,9 @@ describe("radio check kondisi", () => {
 
   it("Tidak langsung menyelesaikan servis tanpa membuka form", () => {
     const submit = parent.match(/const handleSubmit[\s\S]{0,900}?\n  \};/)?.[0] ?? "";
-    expect(submit).toContain("else finish()");
+    expect(submit).toContain("else finish(res.id)");
     // Servis yang sudah tersimpan tidak boleh dibuat dua kali.
-    expect(submit).toMatch(/if \(savedId\) \{\s*finish\(\)/);
+    expect(submit).toMatch(/if \(savedId\)/);
+    expect(submit).toContain("finish(savedId)");
   });
 });

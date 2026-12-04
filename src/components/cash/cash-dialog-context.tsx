@@ -33,18 +33,17 @@ export function CashDialogProvider({
   return (
     <CashDialogContext.Provider value={{ openCashDialog }}>
       {children}
-      {open ? (
-        <OpeningBalanceDialog
-          staffName={staffName}
-          onClose={() => setOpen(false)}
-          onOpened={() => {
-            setOpen(false);
-            // Server merender halaman sebelum sesi ada. Muat ulang payload
-            // supaya dashboard langsung melihat toko terbuka.
-            router.refresh();
-          }}
-        />
-      ) : null}
+      <OpeningBalanceDialog
+        open={open}
+        onOpenChange={setOpen}
+        staffName={staffName}
+        onClose={() => setOpen(false)}
+        onOpened={() => {
+          setOpen(false);
+          // Full reload menghindari removeChild saat portal dialog dan refresh SPA bertabrakan.
+          window.location.assign(window.location.href);
+        }}
+      />
     </CashDialogContext.Provider>
   );
 }

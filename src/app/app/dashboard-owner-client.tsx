@@ -7,7 +7,6 @@ import {
   MoreHorizontalIcon,
   PlusIcon,
   StoreIcon,
-  XIcon,
 } from "lucide-react";
 import { Area, AreaChart } from "recharts";
 import { BarSparkline } from "@/components/charts/sparkline";
@@ -21,8 +20,6 @@ import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 import { KaggoAnalyticsSection } from "@/components/dashboards-analytics";
 import ActivityCard from "@/components/dashboard/activity-card";
 import { PageHeader } from "@/components/layout/page-header";
-import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { ServisForm } from "@/components/servis/servis-form";
 import { useBranch } from "@/lib/branch-context";
 import { formatCurrencyPlain, formatNumberPlain } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -43,9 +40,7 @@ const PERIOD_LABEL: Record<DashboardPeriod, string> = {
 export default function DashboardOwnerClient() {
   const { branch } = useBranch();
   const [period, setPeriod] = useState<DashboardPeriod>("30d");
-  const [openServis, setOpenServis] = useState(false);
   const [data, setData] = useState<DashboardData | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -75,7 +70,7 @@ export default function DashboardOwnerClient() {
     return () => {
       cancelled = true;
     };
-  }, [fetchKey, period, reloadKey]);
+  }, [fetchKey, period]);
 
   const summary = data?.summary;
 
@@ -197,26 +192,6 @@ export default function DashboardOwnerClient() {
         technicianRace={data?.summary?.technicianRace}
         loading={loading && !data}
       />
-
-      <DialogPrimitive.Root open={openServis} onOpenChange={setOpenServis}>
-        <DialogPrimitive.Portal>
-          <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/20 backdrop-blur-sm" />
-          <DialogPrimitive.Popup className="fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-[95vw] max-w-3xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border bg-background shadow-xl">
-            <div className="overflow-y-auto scrollbar-none p-6">
-              <ServisForm
-                onSuccess={() => {
-                  setOpenServis(false);
-                  setReloadKey((n) => n + 1);
-                }}
-                onCancel={() => setOpenServis(false)}
-              />
-            </div>
-            <DialogPrimitive.Close className="absolute right-3 top-3 rounded-md p-1 text-muted-foreground hover:bg-muted" aria-label="Tutup">
-              <XIcon className="size-4" />
-            </DialogPrimitive.Close>
-          </DialogPrimitive.Popup>
-        </DialogPrimitive.Portal>
-      </DialogPrimitive.Root>
     </div>
   );
 }

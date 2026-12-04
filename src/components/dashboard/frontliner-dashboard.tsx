@@ -51,7 +51,6 @@ import {
 import { ShiftDetailDialog } from "@/components/cash/shift-detail-dialog";
 import { BarcodeScannerDialog } from "@/components/scan/barcode-scanner-dialog";
 import { TaskNoteCard } from "./task-note-card";
-import { NewServisDialog } from "@/components/servis/new-servis-dialog";
 import { ServisPaymentDialog } from "@/components/servis/servis-payment-dialog";
 import { AdjustmentDialog } from "@/components/cash/adjustment-dialog";
 import { ClosingDialog } from "@/components/cash/closing-dialog";
@@ -177,7 +176,6 @@ export function FrontlinerDashboard({
   const [closingOpen, setClosingOpen] = useState(false);
   const [resumeOpen, setResumeOpen] = useState(false);
   const [resuming, setResuming] = useState(false);
-  const [newServisOpen, setNewServisOpen] = useState(false);
 
   // `router.refresh()` mengirim payload server baru tanpa me-mount ulang
   // komponen. Samakan state saat prop-nya berubah, pola yang sama dengan
@@ -382,7 +380,7 @@ export function FrontlinerDashboard({
 
               <BentoCard
                 candy="accent"
-                onClick={() => setNewServisOpen(true)}
+                href="/app/servis/baru"
                 title="Servis baru"
                 cellClassName="max-sm:order-1"
               >
@@ -481,11 +479,6 @@ export function FrontlinerDashboard({
         </div>
       </div>
 
-      <NewServisDialog
-        open={newServisOpen}
-        onOpenChange={setNewServisOpen}
-        onCreated={() => void reload()}
-      />
       <AdjustmentDialog
         open={adjustOpen}
         onOpenChange={setAdjustOpen}

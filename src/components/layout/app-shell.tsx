@@ -193,6 +193,7 @@ function SidebarContent({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const bareChrome = pathname === "/app/servis/baru" || pathname.startsWith("/app/servis/baru/");
   const { branch } = useBranch();
   const { activeOrgId } = useTenant();
   const t = useTranslations("nav");
@@ -358,6 +359,7 @@ function AppShellInner({ children, actor }: { children: React.ReactNode; actor: 
   const { tenants, activeOrgId } = useTenant();
   const activeTenant = tenants.find((tenant) => tenant.id === activeOrgId) ?? tenants[0];
   const pathname = usePathname();
+  const bareChrome = pathname === "/app/servis/baru" || pathname.startsWith("/app/servis/baru/");
   const scrollRef = useRef<HTMLDivElement>(null);
   const [showTopFade, setShowTopFade] = useState(false);
   const [showBottomFade, setShowBottomFade] = useState(false);
@@ -410,44 +412,48 @@ function AppShellInner({ children, actor }: { children: React.ReactNode; actor: 
   }, [updateFade, pathname]);
 
   return (
-    <div className="flex h-svh w-full overflow-hidden bg-background text-foreground lg:grid lg:grid-cols-[260px_1fr]">
+    <div className={cn("flex h-svh w-full overflow-hidden bg-background text-foreground", !bareChrome && "lg:grid lg:grid-cols-[260px_1fr]")}>
       <PageTransition />
-      <aside className="hidden h-svh shrink-0 flex-col border-r border-border/60 bg-foreground/[0.02] lg:flex sticky top-0 overflow-hidden">
-        <SidebarContent role={actor.role} permissions={actor.permissions} fullName={actor.fullName} avatarUrl={actor.avatarUrl} />
-      </aside>
+      {!bareChrome ? (
+        <aside className="hidden h-svh shrink-0 flex-col border-r border-border/60 bg-foreground/[0.02] lg:flex sticky top-0 overflow-hidden">
+          <SidebarContent role={actor.role} permissions={actor.permissions} fullName={actor.fullName} avatarUrl={actor.avatarUrl} />
+        </aside>
+      ) : null}
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:col-start-2">
-        <div className="lg:hidden sticky top-0 z-40 flex h-16 shrink-0 items-center justify-start gap-2 border-b border-border/60 bg-background px-3">
-          <Sheet open={open} onOpenChange={setOpen}>
-            <SheetTrigger render={<Button variant="ghost" size="icon" className="size-8" />}>
-              <LayoutGrid className="size-5" fill="currentColor" />
-            </SheetTrigger>
-            <SheetContent side="left" className="w-[280px] p-0 flex flex-col">
-              <SheetHeader className="sr-only">
-                <SheetTitle>Menu Kaggo</SheetTitle>
-              </SheetHeader>
-              <SidebarContent
-                role={actor.role}
-                permissions={actor.permissions}
-                fullName={actor.fullName}
-                avatarUrl={actor.avatarUrl}
-                onNavigate={() => setOpen(false)}
+      <div className={cn("flex min-h-0 flex-1 flex-col overflow-hidden", !bareChrome && "lg:col-start-2")}>
+        {!bareChrome ? (
+          <div className="lg:hidden sticky top-0 z-40 flex h-16 shrink-0 items-center justify-start gap-2 border-b border-border/60 bg-background px-3">
+            <Sheet open={open} onOpenChange={setOpen}>
+              <SheetTrigger render={<Button variant="ghost" size="icon" className="size-8" />}>
+                <LayoutGrid className="size-5" fill="currentColor" />
+              </SheetTrigger>
+              <SheetContent side="left" className="w-[280px] p-0 flex flex-col">
+                <SheetHeader className="sr-only">
+                  <SheetTitle>Menu Kaggo</SheetTitle>
+                </SheetHeader>
+                <SidebarContent
+                  role={actor.role}
+                  permissions={actor.permissions}
+                  fullName={actor.fullName}
+                  avatarUrl={actor.avatarUrl}
+                  onNavigate={() => setOpen(false)}
+                />
+              </SheetContent>
+            </Sheet>
+            <div className="flex min-w-0 items-center gap-2 font-semibold text-sm">
+              <TenantLogo
+                logoUrl={activeTenant?.logoUrl}
+                name={activeTenant?.name}
+                title={`Tenant: ${activeTenant?.name ?? "Tenant"}`}
+                className="size-7 text-xs"
               />
-            </SheetContent>
-          </Sheet>
-          <div className="flex min-w-0 items-center gap-2 font-semibold text-sm">
-            <TenantLogo
-              logoUrl={activeTenant?.logoUrl}
-              name={activeTenant?.name}
-              title={`Tenant: ${activeTenant?.name ?? "Tenant"}`}
-              className="size-7 text-xs"
-            />
-            <span className="truncate">{activeTenant?.name ?? "Kaggo"}</span>
+              <span className="truncate">{activeTenant?.name ?? "Kaggo"}</span>
+            </div>
+            <div className="ml-auto">
+              <BranchSwitcher canSwitch={canSwitchBranch(actor.role)} compact />
+            </div>
           </div>
-          <div className="ml-auto">
-            <BranchSwitcher canSwitch={canSwitchBranch(actor.role)} compact />
-          </div>
-        </div>
+        ) : null}
 
         <div
           ref={scrollRef}

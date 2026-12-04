@@ -22,7 +22,6 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/in
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { ServisForm } from "@/components/servis/servis-form";
 import { EditServisForm } from "@/components/servis/edit-servis-form";
 import { ServisDetailView } from "@/components/servis/servis-detail-view";
 import { ServisDetailSkeleton, ServisFormSkeleton } from "@/components/servis/servis-detail-skeleton";
@@ -33,7 +32,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Link from "next/link";
-import { getServisDetail, getServisList, getServisDeleteImpact, deleteServis, type ServisDetail } from "@/app/app/servis/actions";
+import { getServisDetail, getServisList, getServisDeleteImpact, deleteServis, getServisPageRole, type ServisDetail } from "@/app/app/servis/actions";
 import { updateServisStatus, getServisSpareparts, confirmServisPickup } from "@/app/app/servis/sparepart-actions";
 import { useBranch } from "@/lib/branch-context";
 import { useTenantOptional } from "@/lib/tenant-context";
@@ -45,6 +44,7 @@ import { haptic } from "@/lib/haptic";
 import { cn } from "@/lib/utils";
 import { SparepartPickDialog, CancelSparepartDialog } from "@/components/servis/sparepart-dialogs";
 import { PickupSignatureDialog } from "@/components/servis/pickup-signature-dialog";
+import { NewServisDialog } from "@/components/servis/new-servis-dialog";
 import { PageHeader } from "@/components/layout/page-header";
 import { RefreshDataButton } from "@/components/layout/refresh-data-button";
 import { Button as CossButton } from "@/components/ui/coss-button";
@@ -224,13 +224,14 @@ export default function ServisPage() {
   const [teknisiFilter, setTeknisiFilter] = useState<string>("Semua");
   const [priceSort, setPriceSort] = useState<"none" | "asc" | "desc">("none");
   const [page, setPage] = useState(1);
-  const [openServis, setOpenServis] = useState(false);
   const [servisData, setServisData] = useState<ServisItem[]>([]);
   const [servisLoading, setServisLoading] = useState(true);
   const [servisError, setServisError] = useState<string | null>(null);
   const [selectedServis, setSelectedServis] = useState<ServisItem | null>(null);
   const [viewOpen, setViewOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [openServis, setOpenServis] = useState(false);
+  const [pageRole, setPageRole] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteImpact, setDeleteImpact] = useState<{ paymentCount: number; paymentTotal: number; tagCount: number } | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -974,7 +975,11 @@ export default function ServisPage() {
             <Tabs value={view} onValueChange={(v) => setView(v as "table" | "kanban")} className="shrink-0">
               <TabsList><TabsTrigger value="table" aria-label="Table view" className="px-2.5"><TableIcon className="size-4" /></TabsTrigger><TabsTrigger value="kanban" aria-label="Kanban view" className="px-2.5"><LayoutGridIcon className="size-4" /></TabsTrigger></TabsList>
             </Tabs>
-            <Button size="sm" className="h-8 shrink-0" onClick={() => setOpenServis(true)}>Tambah Servis</Button>
+            {["FRONTLINER", "TECHNICIAN"].includes((pageRole ?? "").toUpperCase()) ? (
+              <Button size="sm" className="h-8 shrink-0" asChild><a href="/app/servis/baru">Tambah Servis</a></Button>
+            ) : (
+              <Button size="sm" className="h-8 shrink-0" onClick={() => setOpenServis(true)}>Tambah Servis</Button>
+            )}
           </>
         }
       />
@@ -1288,27 +1293,6 @@ export default function ServisPage() {
         </div>
       )}
 
-      {/* Modal form servis - center modal dengan blur background */}
-      <DialogPrimitive.Root open={openServis} onOpenChange={setOpenServis}>
-        <DialogPrimitive.Portal>
-          <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/30 backdrop-blur-md supports-backdrop-filter:backdrop-blur-md data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
-          <DialogPrimitive.Popup className="fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-[95vw] max-w-3xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border bg-background shadow-xl data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95">
-            <div className="shrink-0 border-b px-6 py-4">
-              <DialogPrimitive.Title className="font-heading text-lg font-semibold">Tambah Servis</DialogPrimitive.Title>
-              <DialogPrimitive.Description className="text-sm text-muted-foreground">Isi data servis baru — status awal Masuk</DialogPrimitive.Description>
-            </div>
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-none">
-              <div className="px-4 sm:px-6 py-4">
-                <ServisForm onSuccess={() => setOpenServis(false)} onCancel={() => setOpenServis(false)} />
-              </div>
-            </div>
-            <DialogPrimitive.Close className="absolute right-3 top-3 rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
-              <XIcon className="size-4" />
-            </DialogPrimitive.Close>
-          </DialogPrimitive.Popup>
-        </DialogPrimitive.Portal>
-      </DialogPrimitive.Root>
-
       {/* View Details modal - rich detail sesuai form input + siapa yang input - fixed height */}
       <DialogPrimitive.Root open={viewOpen} onOpenChange={setViewOpen}>
         <DialogPrimitive.Portal>
@@ -1346,6 +1330,12 @@ export default function ServisPage() {
         open={bayarServisId !== null}
         onOpenChange={(v) => { if (!v) setBayarServisId(null); }}
         onPaid={loadServis}
+      />
+
+      <NewServisDialog
+        open={openServis}
+        onOpenChange={setOpenServis}
+        onCreated={loadServis}
       />
 
       {/* Edit modal - full form reuse, lock siapa yang input, kondisi readonly */}

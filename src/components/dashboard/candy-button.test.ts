@@ -280,10 +280,10 @@ describe("grid bento delapan sel", () => {
     // Semantik: accent = Servis baru (pekerjaan utama, warna brand),
     // blue = Sparepart, amber = Catat Kas, green = Penjualan.
     // Kedua kartu aksi teknisi harus berbeda, kalau tidak pink mendominasi.
-    expect(frontliner).toMatch(/candy="accent"\s+onClick/);
+    expect(frontliner).toMatch(/candy="accent"\s+href="\/app\/servis\/baru"/);
     expect(frontliner).toMatch(/candy="amber"\s+onClick/);
     expect(frontliner).toMatch(/candy="green"\s+href="\/app\/penjualan"/);
-    expect(technician).toMatch(/candy="accent"\s+onClick/);
+    expect(technician).toMatch(/candy="accent"\s+href="\/app\/servis\/baru"/);
     expect(technician).toMatch(/candy="blue"\s+href="\/app\/inventori"/);
   });
 

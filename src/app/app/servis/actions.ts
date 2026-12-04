@@ -707,3 +707,9 @@ export async function getServisLogs(servisId: string) {
   return (data ?? []).map((d: any) => ({ ...d, actor: actors[d.actor_id] ?? null }));
 }
 export type ServisLog = Awaited<ReturnType<typeof getServisLogs>>[number];
+
+
+export async function getServisPageRole() {
+  const actor = await getActiveTenant();
+  return actor.role;
+}

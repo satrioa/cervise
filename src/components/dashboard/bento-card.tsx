@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { motion, useReducedMotion, type Variants } from "motion/react";
 import { cn } from "@/lib/utils";
 import {
@@ -301,9 +300,9 @@ export function BentoCard({
   if (href) {
     return (
       <motion.div {...animation} className={cn("h-full min-h-0 w-full", cellClassName)}>
-        <Link href={href} role="button" className={classes} title={title} {...dataAttrs} {...flickerProps}>
+        <a href={href} className={classes} title={title} {...dataAttrs} {...flickerProps}>
           {children}
-        </Link>
+        </a>
       </motion.div>
     );
   }

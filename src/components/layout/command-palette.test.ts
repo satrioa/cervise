@@ -10,8 +10,8 @@ const source = readFileSync(join(process.cwd(), "src/components/layout/command-p
  * berfungsi sampai pengguna mencobanya. Test ini menjaga janji-janji itu.
  */
 describe("command palette", () => {
-  it("memakai dialog servis yang sebenarnya", () => {
-    expect(source).toContain("NewServisDialog");
+  it("membuka halaman servis baru yang sebenarnya", () => {
+    expect(source).toContain("/app/servis/baru");
     // Formulir dummy punya id input ini; tidak boleh muncul lagi.
     expect(source).not.toContain("c-device");
   });

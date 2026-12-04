@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,18 +40,25 @@ function sessionDate(session: CashSessionRow): string {
 }
 
 export function OpeningBalanceDialog({
+  open = true,
+  onOpenChange,
   onOpened,
   onClose,
   staffName,
   dismissible = false,
 }: {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   onOpened?: (session: CashSessionRow) => void;
   onClose?: () => void;
   staffName?: string;
   /** Manager boleh membatalkan; frontliner tidak. */
   dismissible?: boolean;
 }) {
-  const [open, setOpen] = useState(true);
+  const setOpen = (next: boolean) => {
+    onOpenChange?.(next);
+    if (!next) onClose?.();
+  };
   const [balance, setBalance] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,8 +68,12 @@ export function OpeningBalanceDialog({
     closingBalance: number | null;
   } | null>(null);
   const [suggested, setSuggested] = useState(false);
+  const checkedOpenRef = useRef(false);
 
   useEffect(() => {
+    if (!open) { checkedOpenRef.current = false; return; }
+    if (checkedOpenRef.current) return;
+    checkedOpenRef.current = true;
     let cancelled = false;
     checkOpenCashSession().then((result) => {
       if (cancelled || !result.ok) return;
@@ -84,7 +95,7 @@ export function OpeningBalanceDialog({
     return () => {
       cancelled = true;
     };
-  }, [onOpened]);
+  }, [open, onOpened]);
 
   const submit = async () => {
     const value = Number(balance);
@@ -112,7 +123,6 @@ export function OpeningBalanceDialog({
         // Frontliner: satu-satunya cara menutup adalah sesi berhasil dibuat.
         if (!next && !saving && !dismissible) return;
         setOpen(next);
-        if (!next) onClose?.();
       }}
     >
       <DialogContent showCloseButton={dismissible} className="sm:max-w-md">

@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import {
   ArrowLeft,
@@ -172,9 +172,11 @@ export function KaggoCommandPalette({ open, onOpenChange, role, permissions }: P
   };
 
   const handleNewServis = () => {
+    if (appRole === "FRONTLINER" || appRole === "TECHNICIAN") {
+      navigate("/app/servis/baru");
+      return;
+    }
     close();
-    // Beri waktu dialog palet menutup dulu; dua dialog bertumpuk membuat
-    // fokus keyboard berakhir di dialog yang salah.
     setTimeout(() => setNewServisOpen(true), 150);
   };
 

@@ -24,7 +24,6 @@ import {
 } from "@/components/ui/frame";
 import { Separator } from "@/components/ui/separator";
 import { TaskNoteCard } from "./task-note-card";
-import { NewServisDialog } from "@/components/servis/new-servis-dialog";
 import { toast } from "sonner";
 import { getTechnicianDashboardData } from "@/app/app/actions/technician-dashboard";
 import { formatCurrencyPlain } from "@/lib/format";
@@ -73,7 +72,6 @@ export function TechnicianDashboard({
   const { world } = useStyleWorld();
   const { gridProps, cardProps } = useBentoStagger(BENTO_STAGGER);
 
-  const [newServisOpen, setNewServisOpen] = useState(false);
   /**
    * Angka dashboard sudah dirender server, jadi state ini hanya berubah saat
    * pengguna menyegarkannya sendiri (mis. setelah membuat servis baru).
@@ -143,12 +141,10 @@ export function TechnicianDashboard({
               keduanya, itu syarat agar `staggerChildren` benar-benar sampai
               ke setiap kartu. */}
           <motion.div {...gridProps} className={BENTO_GRID_CLASS}>
-            {/* 1. Kartu aksi - permukaannya sendiri yang candy, bukan kartu
-                abu-abu yang memuat tombol di dalam. Membuka dialog, bukan
-                pindah ke `/app/servis/baru`. */}
+            {/* 1. Kartu aksi - permukaannya sendiri yang candy. */}
             <BentoCard
               candy="accent"
-              onClick={() => setNewServisOpen(true)}
+              href="/app/servis/baru"
               title="Servis baru"
               cellClassName="max-sm:order-1"
             >
@@ -221,11 +217,6 @@ export function TechnicianDashboard({
         </div>
       </div>
 
-      <NewServisDialog
-        open={newServisOpen}
-        onOpenChange={setNewServisOpen}
-        onCreated={() => void reload()}
-      />
     </div>
   );
 }
