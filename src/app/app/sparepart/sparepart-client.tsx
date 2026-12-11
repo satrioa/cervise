@@ -107,12 +107,13 @@ export default function SparepartPage({
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
   const [view, setView] = useState<"table" | "grid">("table");
+  const [showInactive, setShowInactive] = useState(false);
 
   const reload = async (term = q) => {
     setLoading(true);
     try {
       if (isMasterAdmin) {
-        const [branchRows, centralRows] = await Promise.all([listSpareparts(term), listCentralItems(term)]);
+        const [branchRows, centralRows] = await Promise.all([listSpareparts(term), listCentralItems(term, undefined, showInactive)]);
         setRows(branchRows);
         setCentralItems(centralRows);
       } else {
@@ -135,7 +136,7 @@ export default function SparepartPage({
     const t = setTimeout(() => reload(q), 250);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, branch.id]);
+  }, [q, branch.id, showInactive]);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { setPage(1); }, [q, branch.id]);
@@ -151,7 +152,7 @@ export default function SparepartPage({
         low_stock_threshold: DEFAULT_LOW_STOCK_THRESHOLD,
         cost: item.cost,
         price: item.price,
-        is_active: true,
+        is_active: item.is_active,
       }))
     : rows;
 
@@ -284,8 +285,10 @@ export default function SparepartPage({
         }}
         className="gap-0"
       >
-        <div className="w-full overflow-x-auto border-b border-border/40 px-4 py-2 sm:px-6 lg:px-8">
-          <TabsList aria-label="Menu sparepart">
+        <div className="w-full overflow-x-auto border-b border-border/40 px-4 py-2 scrollbar-none sm:px-6 lg:px-8">
+          {/* Mobile: tab membungkus ke baris berikutnya supaya tidak ada tombol
+              yang terpotong; desktop tetap satu baris. */}
+          <TabsList aria-label="Menu sparepart" className="h-auto max-w-full flex-wrap justify-start">
             {allowedTabs.map((key) => (
               <TabsTab key={key} value={key}>{TAB_LABELS[key]}</TabsTab>
             ))}
@@ -316,6 +319,11 @@ export default function SparepartPage({
               <CossButton variant="outline" size="sm" className="h-8" render={<Link href="/app/kategori-sparepart" />}>
                 <TagIcon className="size-3.5" /> Kategori
               </CossButton>
+              {isMasterAdmin && scope === "central" ? (
+                <Button variant="outline" size="sm" className="h-8" onClick={() => setShowInactive((value) => !value)}>
+                  {showInactive ? "Sembunyikan Nonaktif" : "Tampilkan Nonaktif"}
+                </Button>
+              ) : null}
               {isMasterAdmin ? (
                 <Button size="sm" className="h-8" onClick={openCreate}>
                   <PlusIcon className="size-3.5" /> Tambah Item
@@ -340,7 +348,7 @@ export default function SparepartPage({
             <div className="flex flex-col gap-4">
               <div className="min-w-0">
                 <Card>
-                  <CardHeader className="flex flex-row items-center justify-between gap-4">
+                  <CardHeader className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                     <div className="min-w-0">
                       <CardTitle className="flex items-center gap-2 text-base">
                         <PackageIcon className="size-4" /> Daftar {scope === "central" ? "Item Pusat" : "Sparepart Cabang"}
@@ -519,7 +527,6 @@ export default function SparepartPage({
                 <DistribusiPanel
                   items={centralItems}
                   branches={branches}
-                  currentBranchId={branch.id}
                   onDone={() => void reload()}
                   onReload={() => void reload()}
                 />
@@ -528,7 +535,6 @@ export default function SparepartPage({
                 <DistribusiUnitPanel
                   items={centralItems}
                   branches={branches}
-                  currentBranchId={branch.id}
                   onDone={() => void reload()}
                 />
               </TabsPanel>

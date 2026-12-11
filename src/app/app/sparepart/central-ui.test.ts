@@ -47,8 +47,14 @@ describe("tab navigasi halaman sparepart", () => {
   });
 
   it("stok pusat tidak diminta pengguna cabang", () => {
-    expect(ui).toMatch(/if \(isMasterAdmin\) \{\s*const \[branchRows, centralRows\] = await Promise\.all\(\[listSpareparts\(term\), listCentralItems\(term\)\]\)/);
-    expect(ui.match(/listCentralItems\(term\)/g) ?? []).toHaveLength(1);
+    expect(ui).toMatch(/if \(isMasterAdmin\) \{\s*const \[branchRows, centralRows\] = await Promise\.all\(\[listSpareparts\(term\), listCentralItems\(term, undefined, showInactive\)\]\)/);
+    expect(ui.match(/listCentralItems\(/g) ?? []).toHaveLength(1);
+  });
+
+  it("tab dan header kartu tidak memotong tombol di mobile", () => {
+    expect(ui).toContain('className="h-auto max-w-full flex-wrap justify-start"');
+    expect(ui).toContain("scrollbar-none");
+    expect(ui).toContain('flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4');
   });
 
   it("tabel stok bisa digeser di mobile, bukan terpotong", () => {
