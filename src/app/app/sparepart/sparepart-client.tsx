@@ -239,7 +239,7 @@ export default function SparepartPage({
   // Satu sumber aksi baris, dipakai tabel maupun kartu.
   const rowActions = (row: SparepartRow) =>
     outOfStock(row) && canRequest ? (
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-end">
         <Button
           variant="outline"
           size="sm"
@@ -250,7 +250,7 @@ export default function SparepartPage({
         </Button>
       </div>
     ) : isMasterAdmin ? (
-      <div className="flex justify-end gap-1">
+      <div className="flex flex-wrap justify-end gap-1">
         <Button variant="ghost" size="sm" className="h-7 px-2" onClick={() => handleToggle(row)}>
           {row.is_active ? "Nonaktifkan" : "Aktifkan"}
         </Button>
@@ -358,8 +358,8 @@ export default function SparepartPage({
                   </CardHeader>
                   <CardContent>
                     {view === "table" ? (
-                      <div className="overflow-hidden rounded-lg border">
-                        <Table>
+                      <div className="overflow-x-auto rounded-lg border">
+                        <Table className="min-w-[640px]">
                           <TableHeader>
                             <TableRow>
                               <TableHead>Nama</TableHead>

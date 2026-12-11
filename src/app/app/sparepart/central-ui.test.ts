@@ -51,6 +51,14 @@ describe("tab navigasi halaman sparepart", () => {
     expect(ui.match(/listCentralItems\(term\)/g) ?? []).toHaveLength(1);
   });
 
+  it("tabel stok bisa digeser di mobile, bukan terpotong", () => {
+    expect(ui).toContain('<div className="overflow-x-auto rounded-lg border">');
+    expect(ui).toContain('<Table className="min-w-[640px]">');
+    expect(ui).not.toContain('<div className="overflow-hidden rounded-lg border">');
+    // Tombol aksi baris membungkus, tidak melebar keluar sel di layar sempit.
+    expect(ui.match(/flex flex-wrap justify-end/g) ?? []).toHaveLength(2);
+  });
+
   it("panel stok memuat aksi non-tab", () => {
     expect(ui).toContain("<RefreshDataButton");
     expect(ui).toContain("Tambah Item");
