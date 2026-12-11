@@ -3,108 +3,79 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 
-describe("halaman sparepart gudang pusat", () => {
-  it("menerima flag master admin", () => {
-    expect(read("src/app/app/sparepart/page.tsx")).toContain("isMasterAdmin={isMasterAdmin}");
+const ui = read("src/app/app/sparepart/sparepart-client.tsx");
+const page = read("src/app/app/sparepart/page.tsx");
+const distribusi = read("src/components/sparepart/distribusi-panel.tsx");
+
+describe("tab navigasi halaman sparepart", () => {
+  it("master admin mendapat enam tab, cabang hanya tab yang diizinkan", () => {
+    expect(ui).toContain('["stok", "opname", "beli", "distribusi", "distribusi-unit", "approve"]');
+    expect(ui).toContain('? ["stok", "opname"]');
+    expect(ui).toContain('stok: "Stok Gudang"');
+    expect(ui).toContain('opname: "Stock Opname"');
+    expect(ui).toContain('beli: "Beli Stok"');
+    expect(ui).toContain('distribusi: "Distribusi"');
+    expect(ui).toContain('"distribusi-unit": "Distribusi Unit"');
+    expect(ui).toContain('approve: "Approve Request"');
   });
 
-  it("tidak punya toggle scope, hanya tombol request", () => {
-    const ui = read("src/app/app/sparepart/sparepart-client.tsx");
-    expect(ui).not.toContain("Scope stok");
-    expect(ui).not.toContain("setScope");
-    expect(ui).toContain("Request Stok");
-    expect(ui).not.toContain("Tambah Sparepart");
+  it("tab disimpan di URL dan fallback ke stok", () => {
+    expect(page).toContain("searchParams: Promise<{ tab?: string }>");
+    expect(page).toContain('initialTab={tab ?? "stok"}');
+    expect(ui).toContain("router.replace(`/app/sparepart?tab=${next}`, { scroll: false })");
+    expect(ui).toContain('allowedTabs.includes(initialTab as TabKey) ? (initialTab as TabKey) : "stok"');
+    expect(ui).toContain("if (!allowedTabs.includes(next)) return;");
   });
 
-  it("hanya master admin yang melihat tab approve", () => {
-    const ui = read("src/app/app/sparepart/sparepart-client.tsx");
-    expect(ui).toContain("isMasterAdmin &&");
-    expect(ui).toContain("Approve Request");
+  it("tab bar berada di bawah PageHeader dan di atas panel", () => {
+    const header = ui.indexOf("<PageHeader");
+    const tabList = ui.indexOf('aria-label="Menu sparepart"');
+    const panel = ui.indexOf('value="stok"');
+    expect(header).toBeGreaterThan(-1);
+    expect(tabList).toBeGreaterThan(header);
+    expect(panel).toBeGreaterThan(tabList);
   });
 
-  it("admin dan frontliner bisa request stok, master dan technician tidak", () => {
-    const page = read("src/app/app/sparepart/page.tsx");
-    expect(page).toContain('["ADMIN", "FRONTLINER"].includes(actor.role)');
-    expect(page).toContain("canRequest={canRequest}");
-    expect(page).not.toContain("canManage");
-
-    const ui = read("src/app/app/sparepart/sparepart-client.tsx");
-    expect(ui).toContain("canRequest: boolean");
-    expect(ui).toContain('scope === "branch" && canRequest &&');
-    expect(ui).not.toContain("canManage");
+  it("panel opname memakai ulang OpnameClient dengan domain terkunci", () => {
+    expect(ui).toContain("<OpnameClient");
+    expect(ui).toContain('lockedDomain="sparepart"');
+    expect(ui).toContain("products={[]}");
+    expect(ui).toContain("spareparts={opnameSessions}");
+    expect(ui).toContain("canPost={canPost}");
+    expect(page).toContain('listSessions("sparepart")');
+    expect(page).toContain("OPNAME_POSTER_ROLES");
   });
 
-  it("scope mengikuti branch switch: semua cabang = stok pusat", () => {
-    const ui = read("src/app/app/sparepart/sparepart-client.tsx");
-    expect(ui).toContain('const scope: Scope = isMasterAdmin && branch.id === "all" ? "central" : "branch";');
-    expect(ui).not.toContain("ToggleGroup");
+  it("stok pusat tidak diminta pengguna cabang", () => {
     expect(ui).toMatch(/if \(isMasterAdmin\) \{\s*const \[branchRows, centralRows\] = await Promise\.all\(\[listSpareparts\(term\), listCentralItems\(term\)\]\)/);
     expect(ui.match(/listCentralItems\(term\)/g) ?? []).toHaveLength(1);
   });
 
-  it("dialog distribusi mendukung batch, preview, dan tabel yang tidak melebar", () => {
-    const dlg = read("src/components/sparepart/central-stock-dialogs.tsx");
-    expect(dlg).toContain("distributeCentralItemsBatch");
-    expect(dlg).toContain("max-h-[90vh]");
-    expect(dlg).toContain("overflow-y-auto");
-    expect(dlg).toContain("overflow-x-auto");
-    expect(dlg).toContain("min-w-[420px]");
-    expect(dlg.match(/Lanjut ke Preview/g) ?? []).toHaveLength(1);
-    expect(dlg).toContain("Kembali");
-    expect(dlg).toContain("Konfirmasi");
-    expect(dlg).toContain("!item.is_serialized");
-    expect(dlg).toContain("Stok gudang");
-    expect(dlg).toContain("Item ini sudah ada di daftar");
-    expect(dlg).toContain("onClick={confirmBatch}");
-    expect(dlg).toContain("disabled={saving}");
-    expect(dlg).toContain("const liveRows = batchRows.map(");
-    expect(dlg).toContain("items.find((item) => item.id === row.id)?.stock_qty");
-    expect(dlg).toContain("{liveRows.map((row) => (");
-    expect(dlg).toContain('aria-live="polite"');
-    expect(dlg).toContain("min-h-11 min-w-11");
-    expect(dlg).toContain("if (saving) return;");
+  it("panel stok memuat aksi non-tab", () => {
+    expect(ui).toContain("<RefreshDataButton");
+    expect(ui).toContain("Tambah Item");
+    expect(ui).toContain("Kategori");
+    expect(ui).toContain('href="/app/sparepart/request"');
+    expect(ui).toContain("Request Stok");
   });
+});
 
-  it("preview membekukan snapshot stok untuk konfirmasi batch", () => {
-    const dlg = read("src/components/sparepart/central-stock-dialogs.tsx");
-    expect(dlg).toContain("const [previewRows, setPreviewRows] = useState<BatchRow[]>([])");
-    expect(dlg).toContain("setPreviewRows(liveRows)");
-    expect(dlg).toContain("items: previewRows.map(");
-    expect(dlg).toContain("{previewRows.map((row) => (");
-    expect(dlg).toContain("setPreviewRows([])");
-  });
-
-  it("unit serialized tetap punya dialog distribusi tersendiri", () => {
-    const dlg = read("src/components/sparepart/central-stock-dialogs.tsx");
-    expect(dlg).toContain('"distribute-serial"');
-    expect(dlg).toContain("Distribusi Unit Serial");
-    const ui = read("src/app/app/sparepart/sparepart-client.tsx");
-    expect(ui).toContain("Distribusi Unit (IMEI)");
-    expect(ui.match(/setDialogMode\("distribute-serial"\)/g) ?? []).toHaveLength(2);
-  });
-
-  it("batch gagal me-reload daftar tanpa menutup dialog", () => {
-    expect(read("src/components/sparepart/central-stock-dialogs.tsx")).toContain("onReload()");
-    expect(read("src/app/app/sparepart/sparepart-client.tsx")).toContain("onReload={() => void reload()}");
-  });
-
-  it("baris cabang tanpa stok hanya menawarkan request stok", () => {
-    const ui = read("src/app/app/sparepart/sparepart-client.tsx");
-    expect(ui).toContain('const outOfStock = (row: SparepartRow) => scope === "branch" && row.stock_qty <= 0;');
-    expect(ui).toContain("outOfStock(row) && canRequest");
-    expect(ui).toContain("onClick={() => openRequest(row)}");
-    expect(ui).toContain("initialItemId={requestItemId ?? undefined}");
-    // Stok gudang pusat ikut tampil di daftar cabang.
-    expect(ui).toContain("Pusat {row.central_stock_qty}");
-  });
-
-  it("daftar stok punya dua mode tampilan: tabel dan kartu", () => {
-    const ui = read("src/app/app/sparepart/sparepart-client.tsx");
-    expect(ui).toContain('useState<"table" | "grid">("table")');
-    expect(ui).toContain('value="table"');
-    expect(ui).toContain('value="grid"');
-    expect(ui).toContain('view === "table" ? (');
-    // Aksi baris dipakai kedua mode dari satu sumber, bukan disalin.
-    expect(ui.match(/\{rowActions\(row\)\}/g) ?? []).toHaveLength(2);
+describe("panel distribusi batch", () => {
+  it("mendukung batch, preview, dan tabel yang tidak melebar", () => {
+    expect(distribusi).toContain("distributeCentralItemsBatch");
+    expect(distribusi).toContain("overflow-x-auto");
+    expect(distribusi).toContain("min-w-[420px]");
+    expect(distribusi.match(/Lanjut ke Preview/g) ?? []).toHaveLength(1);
+    expect(distribusi).toContain("Kembali");
+    expect(distribusi).toContain("Konfirmasi");
+    expect(distribusi).toContain("!item.is_serialized");
+    expect(distribusi).toContain("Stok gudang");
+    expect(distribusi).toContain("Item ini sudah ada di daftar");
+    expect(distribusi).toContain("const liveRows = batchRows.map(");
+    expect(distribusi).toContain("items.find((item) => item.id === row.id)?.stock_qty");
+    expect(distribusi).toContain("setPreviewRows(liveRows)");
+    expect(distribusi).toContain("items: previewRows.map(");
+    expect(distribusi).toContain("if (saving) return;");
+    expect(distribusi).toContain("onReload()");
   });
 });
