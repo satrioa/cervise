@@ -24,6 +24,8 @@ describe("halaman request stok", () => {
     expect(client).toContain('PENDING: "Menunggu"');
     expect(client).toContain('APPROVED: "Disetujui"');
     expect(client).toContain('REJECTED: "Ditolak"');
-    expect(client).toContain("router.refresh()");
+    // Jangan pakai router.refresh(): soft navigation bisa mematikan tree.
+    expect(client).not.toContain("useRouter");
+    expect(client).toContain("setHistory(await listStockRequests())");
   });
 });

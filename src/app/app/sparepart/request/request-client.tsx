@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { playPageTransition } from "@/components/layout/page-transition";
-import { requestStock, type StockRequestRow } from "../central-actions";
+import { listStockRequests, requestStock, type StockRequestRow } from "../central-actions";
 import type { SparepartRow } from "../actions";
 
 const STATUS_LABEL: Record<StockRequestRow["status"], string> = {
@@ -35,9 +34,9 @@ export default function RequestClient({
   requests: StockRequestRow[];
   initialSku: string;
 }) {
-  const router = useRouter();
   const [sku, setSku] = useState(initialSku || items[0]?.sku || "");
   const [qty, setQty] = useState("1");
+  const [history, setHistory] = useState(requests);
   const [saving, setSaving] = useState(false);
 
   const submit = async () => {
@@ -52,7 +51,9 @@ export default function RequestClient({
       playPageTransition();
       toast.success("Request dikirim");
       setQty("1");
-      router.refresh();
+      // Ambil ulang data lewat server action, bukan router.refresh(): commit
+      // RSC soft navigation di shell ini bisa meninggalkan tree mati.
+      setHistory(await listStockRequests());
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Gagal mengirim request");
     } finally {
@@ -112,7 +113,7 @@ export default function RequestClient({
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Riwayat Request</CardTitle>
-          <CardDescription>{requests.length} request tercatat.</CardDescription>
+          <CardDescription>{history.length} request tercatat.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto rounded-lg border">
@@ -128,13 +129,13 @@ export default function RequestClient({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {requests.length === 0 ? (
+                {history.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={6} className="py-8 text-center text-sm text-muted-foreground">
                       Belum ada request.
                     </TableCell>
                   </TableRow>
-                ) : requests.map((row) => (
+                ) : history.map((row) => (
                   <TableRow key={row.id}>
                     <TableCell className="font-mono text-xs">{row.sku}</TableCell>
                     <TableCell className="text-right tabular-nums">{row.qty}</TableCell>
