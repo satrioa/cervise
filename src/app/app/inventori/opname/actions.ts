@@ -61,7 +61,10 @@ async function manager() {
 }
 
 export async function listSessions(domain: Domain): Promise<OpnameSession[]> {
-  const a = await actor();
+  const a = await getActiveTenant();
+  // Mode "Semua cabang" hanya untuk membaca; daftar sesi kosong daripada
+  // menggagalkan seluruh halaman.
+  if (!a.branchId) return [];
   const { data, error } = await a.supabase
     .from("cervise_stock_opname_sessions")
     .select("id, domain, status, note, started_at, posted_at")
@@ -150,7 +153,11 @@ export async function createSession(domain: Domain, note: string): Promise<strin
         unit_cost: Math.round(line.cost),
       })),
     );
-  if (linesError) throw new Error(linesError.message);
+  if (linesError) {
+    // Tanpa transaksi lintas dua insert, hapus sesi kosong yang terlanjur dibuat.
+    await a.supabase.from("cervise_stock_opname_sessions").delete().eq("id", session.id);
+    throw new Error(linesError.message);
+  }
 
   return session.id as string;
 }

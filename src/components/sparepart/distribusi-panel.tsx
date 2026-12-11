@@ -18,13 +18,11 @@ type BatchRow = { id: string; sku: string; name: string; stock_qty: number; qty:
 export function DistribusiPanel({
   items,
   branches,
-  currentBranchId,
   onDone,
   onReload,
 }: {
   items: CentralItemRow[];
   branches: Branch[];
-  currentBranchId: string;
   onDone: () => void;
   onReload: () => void;
 }) {
@@ -35,7 +33,9 @@ export function DistribusiPanel({
   const [previewRows, setPreviewRows] = useState<BatchRow[]>([]);
   const [saving, setSaving] = useState(false);
 
-  const targets = branches.filter((branch) => branch.id !== "all" && branch.id !== currentBranchId);
+  // Cabang yang sedang dibuka tetap boleh menjadi tujuan: stok berasal dari
+  // gudang pusat, bukan dari cabang lain.
+  const targets = branches.filter((branch) => branch.id !== "all");
   const batchItems = items.filter((item) => !item.is_serialized);
   const liveRows = batchRows.map((row) => ({
     ...row,

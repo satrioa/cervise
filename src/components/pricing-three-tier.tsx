@@ -253,15 +253,19 @@ export function PricingThreeTier({ packages, isLoggedIn }: { packages: PublicPac
                   variant={recommended ? "default" : "outline"}
                   className="mt-6 w-full"
                   render={
-                    <Link
-                      href={
-                        pkg.code === "trial" || !isLoggedIn
-                          ? "/signup"
-                          : "/app/pengaturan/subscription"
-                      }
-                    >
-                      {pkg.code === "trial" ? "Mulai Trial" : "Pilih Paket"}
-                    </Link>
+                    pkg.code === "trial" ? (
+                      <a
+                        href="https://wa.me/6287780722775?text=Halo%2C%20saya%20tertarik%20untuk%20mencoba%20trial%20Kaggo.%20Boleh%20dibantu%20informasi%20lebih%20lanjut%20untuk%20memulai%20trial%3F%20Terima%20kasih."
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Mulai Trial
+                      </a>
+                    ) : (
+                      <Link href={!isLoggedIn ? "/signup" : "/app/pengaturan/subscription"}>
+                        Pilih Paket
+                      </Link>
+                    )
                   }
                 />
               )}

@@ -57,7 +57,7 @@ export function OpnameCountClient({
     <div className="flex min-h-0 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Button variant="ghost" size="sm" asChild>
-          <Link href="/app/inventori/opname">
+          <Link href={session.domain === "sparepart" ? "/app/sparepart?tab=opname" : "/app/inventori/opname"}>
             <ArrowLeftIcon data-icon="inline-start" />
             Kembali
           </Link>

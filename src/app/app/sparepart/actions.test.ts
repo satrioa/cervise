@@ -107,4 +107,14 @@ describe("sparepart cabang mengikuti pusat", () => {
     });
     expect(mocks.from).not.toHaveBeenCalled();
   });
+
+  it("master di mode semua cabang tetap bisa mengelola item pusat", async () => {
+    mocks.getActiveTenant.mockResolvedValue({
+      supabase: { rpc: mocks.rpc, from: mocks.from }, orgId: "org-1", branchId: null, role: "MASTER_ADMIN",
+    });
+    await setSparepartActive("c1", false);
+    expect(mocks.rpc).toHaveBeenCalledWith("set_central_item_active", {
+      p_central_item_id: "c1", p_is_active: false,
+    });
+  });
 });

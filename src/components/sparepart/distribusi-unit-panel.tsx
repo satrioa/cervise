@@ -14,12 +14,10 @@ import { distributeCentralStock, type CentralItemRow } from "@/app/app/sparepart
 export function DistribusiUnitPanel({
   items,
   branches,
-  currentBranchId,
   onDone,
 }: {
   items: CentralItemRow[];
   branches: Branch[];
-  currentBranchId: string;
   onDone: () => void;
 }) {
   const [itemId, setItemId] = useState("");
@@ -27,7 +25,8 @@ export function DistribusiUnitPanel({
   const [imei, setImei] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const targets = branches.filter((branch) => branch.id !== "all" && branch.id !== currentBranchId);
+  // Cabang yang sedang dibuka tetap boleh menjadi tujuan distribusi.
+  const targets = branches.filter((branch) => branch.id !== "all");
   const selected = items.find((item) => item.id === itemId) ?? null;
 
   const submit = async () => {

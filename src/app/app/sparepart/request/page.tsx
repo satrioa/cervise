@@ -12,7 +12,8 @@ export default async function Page({
 }) {
   const [actor, { sku }] = await Promise.all([requireMenu("kategori_sparepart"), searchParams]);
   // Request stok hanya untuk pengguna cabang; master mendistribusikan langsung.
-  if (!["MASTER_ADMIN", "ADMIN", "FRONTLINER"].includes(actor.role)) redirect("/app?error=forbidden");
+  // RPC request_stock menolak MASTER_ADMIN, jadi halaman pun tidak boleh membukanya.
+  if (!["ADMIN", "FRONTLINER"].includes(actor.role)) redirect("/app?error=forbidden");
 
   const [items, requests] = await Promise.all([listSpareparts(""), listStockRequests()]);
 

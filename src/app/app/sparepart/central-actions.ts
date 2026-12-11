@@ -8,7 +8,7 @@ import { numberField } from "./actions-shared";
 export type CentralItemRow = {
   id: string; sku: string; name: string; category: string; cost: number; price: number;
   stock_qty: number; is_serialized: boolean; imei: string | null; parent_key: string | null;
-  kind: "SPAREPART" | "PRODUCT";
+  kind: "SPAREPART" | "PRODUCT"; is_active: boolean;
 };
 
 export type CentralItemInput = {
@@ -34,12 +34,13 @@ async function requireRequestRole() {
   return actor;
 }
 
-export async function listCentralItems(q: string, kind?: "SPAREPART" | "PRODUCT"): Promise<CentralItemRow[]> {
+export async function listCentralItems(q: string, kind?: "SPAREPART" | "PRODUCT", includeInactive = false): Promise<CentralItemRow[]> {
   const actor = await requireMaster();
   const term = sanitizeSearchTerm(q);
   let query = actor.supabase.from("cervise_central_items").select(
     "id, sku, name, category, cost, price, stock_qty, is_serialized, imei, parent_key, kind, is_active",
-  ).eq("organization_id", actor.orgId).eq("is_active", true);
+  ).eq("organization_id", actor.orgId);
+  if (!includeInactive) query = query.eq("is_active", true);
   if (kind) query = query.eq("kind", kind);
   if (term) query = query.or(`name.ilike.%${term}%,sku.ilike.%${term}%,imei.ilike.%${term}%`);
   const { data, error } = await query.order("name");

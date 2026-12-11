@@ -111,7 +111,7 @@ export async function createProduct(input: {
   garansi_days?: number | null;
   imei?: string | null;
 }) {
-  const { supabase, organizationId, role, permissions } = await getBranchUser();
+  const { supabase, organizationId, branchId, role, permissions } = await getBranchUser();
   requireSalesAccess({ role, permissions });
   if (role !== "MASTER_ADMIN") throw new Error("Hanya Master Admin boleh membuat produk");
   const name = input.name.trim();
@@ -182,6 +182,21 @@ export async function createProduct(input: {
     p_garansi_days: garansi_days,
   });
   if (error) throw new Error(error.message);
+
+  // Stok awal disimpan di gudang pusat; pindahkan ke cabang aktif supaya
+  // produk langsung terlihat di Inventori/POS.
+  // shortcut: stok 0 tidak membuat baris cabang, jadi produk tanpa stok baru
+  // muncul setelah didistribusikan manual; buat RPC "ensure branch row" saat dibutuhkan.
+  if (stock_qty > 0) {
+    const { error: distributeError } = await supabase.rpc("distribute_central_stock", {
+      p_central_item_id: data as string,
+      p_target_branch_id: branchId,
+      p_qty: stock_qty,
+      p_expected_stock: stock_qty,
+      p_imei: is_serialized ? imei : null,
+    });
+    if (distributeError) throw new Error(distributeError.message);
+  }
   return { id: data as string, sku };
 }
 

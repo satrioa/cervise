@@ -34,6 +34,7 @@ const TITLES: Record<Mode, string> = {
 /** Satu dialog untuk tiga alur stok pusat: distribusi, request cabang, approve. */
 export function CentralStockDialogs({
   mode,
+  initialItemId,
   items,
   branches,
   currentBranchId,
@@ -42,6 +43,8 @@ export function CentralStockDialogs({
   onReload,
 }: {
   mode: Mode | null;
+  /** Item yang sudah dipilih dari aksi baris, mis. Request Stok saat stok habis. */
+  initialItemId?: string;
   items: CentralItemRow[];
   branches: Branch[];
   currentBranchId: string;
@@ -49,7 +52,7 @@ export function CentralStockDialogs({
   onDone: () => void;
   onReload: () => void;
 }) {
-  const [itemId, setItemId] = useState("");
+  const [itemId, setItemId] = useState(initialItemId ?? "");
   const [target, setTarget] = useState("");
   const [qty, setQty] = useState("1");
   const [imei, setImei] = useState("");
@@ -241,7 +244,7 @@ export function CentralStockDialogs({
                         key={row.id}
                         type="button"
                         aria-label={`Pilih request ${row.sku} ${row.qty} unit`}
-                        onClick={() => { setRequestId(row.id); setDecidedQty(""); setReason(""); }}
+                        onClick={() => { setRequestId(row.id); setCentralId(""); setDecidedQty(""); setReason(""); }}
                         className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-2 text-left text-xs ${row.id === requestId ? "bg-accent" : "hover:bg-muted"}`}
                       >
                         <span className="min-w-0 truncate font-mono">{row.sku}</span>

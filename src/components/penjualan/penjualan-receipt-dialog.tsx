@@ -52,8 +52,17 @@ export function PenjualanReceiptDialog({
         )}
 
         <DialogHeader>
-          <DialogTitle>Pembayaran berhasil</DialogTitle>
-          <DialogDescription>{subtitle}</DialogDescription>
+          <span
+            className="t-success-check mx-auto mb-1 text-emerald-600"
+            data-state={open ? "in" : "out"}
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 24 24" fill="none" className="size-12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4.5 12.75l6 6 9-13.5" />
+            </svg>
+          </span>
+          <DialogTitle className="text-center">Pembayaran berhasil</DialogTitle>
+          <DialogDescription className="text-center">{subtitle}</DialogDescription>
         </DialogHeader>
 
         <iframe title="Preview nota" srcDoc={html} className="h-[52vh] w-full rounded-lg border bg-white" />

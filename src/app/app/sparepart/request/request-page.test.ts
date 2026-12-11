@@ -9,7 +9,7 @@ const client = read("src/app/app/sparepart/request/request-client.tsx");
 describe("halaman request stok", () => {
   it("dibatasi role pengguna cabang", () => {
     expect(page).toContain('requireMenu("kategori_sparepart")');
-    expect(page).toContain('["MASTER_ADMIN", "ADMIN", "FRONTLINER"].includes(actor.role)');
+    expect(page).toContain('["ADMIN", "FRONTLINER"].includes(actor.role)');
     expect(page).toContain("redirect(");
   });
 

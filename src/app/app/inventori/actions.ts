@@ -111,9 +111,38 @@ export async function updateProductVariant(input: UpdateProductVariantInput): Pr
   if (!canAccessActor(actor, "penjualan")) throw new Error("Hanya admin/frontliner boleh mengubah produk");
   if (!input.id) throw new Error("Produk tidak ditemukan");
 
-  // Nama/kategori/modal/harga adalah data master; cabang hanya mengubah data fisiknya.
+  const { data: row, error: rowError } = await applyBranchScope(
+    actor.supabase
+      .from("cervise_products")
+      .select("stock_qty, central_item_id, name, category, cost, price")
+      .eq("id", input.id),
+    actor,
+  ).maybeSingle();
+  if (rowError) throw new Error(rowError.message);
+  if (!row) throw new Error("Produk tidak ditemukan");
+
+  // Nama/kategori/modal/harga hidup di katalog pusat. Bandingkan dulu supaya
+  // dialog yang selalu mengirim nilai lama tidak dianggap mengubah master.
+  const wantsMasterChange =
+    (input.name !== undefined && input.name !== row.name) ||
+    (input.category != null && input.category !== row.category) ||
+    (input.cost != null && Number(input.cost) !== Number(row.cost)) ||
+    (input.price != null && Number(input.price) !== Number(row.price));
+  if (wantsMasterChange) {
+    if (actor.role !== "MASTER_ADMIN") throw new Error("Hanya Master Admin boleh mengubah nama/kategori/modal/harga");
+    if (!row.central_item_id) throw new Error("Produk belum tertaut ke gudang pusat");
+    const { error } = await actor.supabase.rpc("update_central_item", {
+      p_central_item_id: row.central_item_id,
+      p_name: input.name ?? row.name,
+      p_category: input.category ?? row.category,
+      p_cost: input.cost ?? row.cost,
+      p_price: input.price ?? row.price,
+    });
+    if (error) throw new Error(error.message);
+  }
+
+  // Hanya kolom fisik yang boleh di-UPDATE langsung; stock_qty tidak di-grant.
   const patch: Record<string, unknown> = {};
-  if (input.stock_qty !== undefined) patch.stock_qty = input.stock_qty;
   if (input.storage !== undefined) patch.storage = input.storage?.trim() || null;
   if (input.warna !== undefined) patch.warna = input.warna?.trim() || null;
   if (input.barcode !== undefined) patch.barcode = input.barcode?.trim() || null;
@@ -123,12 +152,28 @@ export async function updateProductVariant(input: UpdateProductVariantInput): Pr
   if (input.garansi_days !== undefined) patch.garansi_days = input.garansi_days;
   if (input.parent_key !== undefined) patch.parent_key = input.parent_key;
 
-  const { error } = await applyBranchScope(
-    actor.supabase.from("cervise_products").update(patch).eq("id", input.id),
-    actor,
-  );
-  if (error) throw new Error(error.message);
+  if (Object.keys(patch).length > 0) {
+    const { error } = await applyBranchScope(
+      actor.supabase.from("cervise_products").update(patch).eq("id", input.id),
+      actor,
+    );
+    if (error) throw new Error(error.message);
+  }
 
+  // Stok selalu lewat ledger RPC dengan optimistic lock.
+  if (input.stock_qty !== undefined && input.stock_qty !== null) {
+    const next = input.stock_qty;
+    if (!Number.isInteger(next) || next < 0) throw new Error("Stok harus bilangan bulat >= 0");
+    const current = Number(row.stock_qty ?? 0);
+    if (next !== current) {
+      const { error } = await actor.supabase.rpc("adjust_product_stock", {
+        p_product_id: input.id,
+        p_delta: next - current,
+        p_expected_stock: current,
+      });
+      if (error) throw new Error(error.message);
+    }
+  }
 }
 
 /**
@@ -161,8 +206,11 @@ export async function importInventori(rows: InventoriImportRow[]): Promise<{ ins
     throw new Error(shown + rest);
   }
 
+  // shortcut: tiap baris adalah RPC sendiri, jadi kegagalan di tengah impor bisa
+  // meninggalkan sebagian item. Impor sudah divalidasi penuh di atas; bungkus
+  // dalam satu RPC batch kalau kebutuhan rollback penuh muncul.
   for (const product of products) {
-    const { error } = await actor.supabase.rpc("create_central_item", {
+    const { data: createdId, error } = await actor.supabase.rpc("create_central_item", {
       p_organization_id: actor.orgId,
       p_kind: "PRODUCT",
       p_sku: product.sku,
@@ -182,7 +230,19 @@ export async function importInventori(rows: InventoriImportRow[]): Promise<{ ins
       p_kondisi_notes: product.kondisi_notes,
       p_garansi_days: product.garansi_days,
     });
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(`${product.sku}: ${error.message}`);
+
+    // Stok awal ada di pusat; kirim ke cabang aktif agar langsung terlihat.
+    if (product.stock_qty > 0) {
+      const { error: distributeError } = await actor.supabase.rpc("distribute_central_stock", {
+        p_central_item_id: createdId,
+        p_target_branch_id: branchId,
+        p_qty: product.stock_qty,
+        p_expected_stock: product.stock_qty,
+        p_imei: product.variant_type === "BEKAS" ? product.imei : null,
+      });
+      if (distributeError) throw new Error(`${product.sku}: ${distributeError.message}`);
+    }
   }
 
   return { inserted: products.length };

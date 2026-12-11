@@ -12,6 +12,8 @@ export type SparepartRow = {
   name: string;
   category: string;
   stock_qty: number;
+  /** Stok di gudang pusat, untuk memberi tahu dari mana request diambil. */
+  central_stock_qty: number;
   low_stock_threshold: number;
   cost: number;
   price: number;
@@ -28,20 +30,21 @@ export type SparepartInput = {
   price: number;
 };
 
+// Aksi master data (buat/ubah/nonaktif) berjalan di gudang pusat dan tidak
+// butuh cabang aktif; hanya alur stok cabang yang wajib punya branchId.
 async function getManagerActor() {
   const actor = await getActiveTenant();
-  if (!actor.branchId) throw new Error("Pilih cabang dulu sebelum mengelola sparepart");
   if (actor.role !== "MASTER_ADMIN") throw new Error("Hanya Master Admin");
   return actor;
 }
 
 /** UI mengirim id master, RPC stok lama butuh id baris cabang. */
-async function resolveBranchStock(actor: Awaited<ReturnType<typeof getActiveTenant>>, centralItemId: string) {
+async function resolveBranchStock(actor: Awaited<ReturnType<typeof getActiveTenant>>, branchId: string, centralItemId: string) {
   const { data, error } = await actor.supabase
     .from("cervise_spareparts")
     .select("id, stock_qty")
     .eq("central_item_id", centralItemId)
-    .eq("branch_id", actor.branchId)
+    .eq("branch_id", branchId)
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error("Stok cabang belum ada — distribusikan dari pusat dulu");
@@ -55,7 +58,7 @@ export async function listSpareparts(q: string): Promise<SparepartRow[]> {
 
   const master = actor.supabase
     .from("cervise_central_items")
-    .select("id, sku, name, category, cost, price, is_active")
+    .select("id, sku, name, category, cost, price, is_active, stock_qty")
     .eq("organization_id", actor.orgId)
     .eq("kind", "SPAREPART")
     .eq("is_active", true);
@@ -74,10 +77,11 @@ export async function listSpareparts(q: string): Promise<SparepartRow[]> {
       low_stock_threshold: Number(row.low_stock_threshold ?? DEFAULT_LOW_STOCK_THRESHOLD),
     }]),
   );
-  return ((items ?? []) as Omit<SparepartRow, "stock_qty" | "low_stock_threshold">[]).map((row) => ({
+  return ((items ?? []) as (Omit<SparepartRow, "stock_qty" | "low_stock_threshold" | "central_stock_qty"> & { stock_qty: number })[]).map((row) => ({
     ...row,
     cost: Number(row.cost ?? 0),
     price: Number(row.price ?? 0),
+    central_stock_qty: Number(row.stock_qty ?? 0),
     stock_qty: branchById.get(row.id)?.stock_qty ?? 0,
     low_stock_threshold: branchById.get(row.id)?.low_stock_threshold ?? DEFAULT_LOW_STOCK_THRESHOLD,
   }));
@@ -161,11 +165,12 @@ export async function transferSparepartStock(input: {
   qty: number;
 }): Promise<void> {
   const actor = await getManagerActor();
+  if (!actor.branchId) throw new Error("Pilih cabang dulu sebelum mentransfer stok");
   const qty = numberField(input.qty, "Jumlah");
   if (qty <= 0) throw new Error("Jumlah transfer harus lebih dari nol");
   if (!input.targetBranchId || input.targetBranchId === "all") throw new Error("Pilih cabang tujuan");
 
-  const branch = await resolveBranchStock(actor, input.id);
+  const branch = await resolveBranchStock(actor, actor.branchId, input.id);
 
   const { error } = await actor.supabase.rpc("transfer_sparepart_stock", {
     p_sparepart_id: branch.id,
@@ -185,7 +190,7 @@ export async function transferSparepartStock(input: {
   if (remaining === 0) {
     void notifyRoles({
       organizationId: actor.orgId,
-      branchId: actor.branchId ?? "",
+      branchId: actor.branchId,
       branchLabel: "",
       event: "sparepart_habis",
       roles: ["TECHNICIAN", "FRONTLINER", "MASTER_ADMIN", "ADMIN"],
@@ -196,7 +201,7 @@ export async function transferSparepartStock(input: {
   } else if (remaining <= threshold) {
     void notifyRoles({
       organizationId: actor.orgId,
-      branchId: actor.branchId ?? "",
+      branchId: actor.branchId,
       branchLabel: "",
       event: "stok_alert",
       roles: ["MASTER_ADMIN", "ADMIN"],

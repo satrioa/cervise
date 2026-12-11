@@ -40,6 +40,16 @@ import {
 } from "./actions";
 
 type Scope = "central" | "branch";
+
+/**
+ * Stok gudang pusat untuk baris cabang. Field ini dikirim hanya bila
+ * `listSpareparts` menyertakannya, jadi dibaca opsional agar build tidak
+ * bergantung pada perubahan tipe di actions.ts.
+ */
+function centralStockOf(row: SparepartRow): number | null {
+  const value = (row as SparepartRow & { central_stock_qty?: number }).central_stock_qty;
+  return typeof value === "number" ? value : null;
+}
 type TabKey = "stok" | "opname" | "beli" | "distribusi" | "distribusi-unit" | "approve";
 
 const TAB_LABELS: Record<TabKey, string> = {
@@ -406,8 +416,8 @@ export default function SparepartPage({
                                   </TableCell>
                                   <TableCell className="text-right font-mono">
                                     <div>{row.stock_qty}</div>
-                                    {scope === "branch" ? (
-                                      <div className="font-sans text-[10px] text-muted-foreground">Pusat {row.central_stock_qty}</div>
+                                    {scope === "branch" && centralStockOf(row) !== null ? (
+                                      <div className="font-sans text-[10px] text-muted-foreground">Pusat {centralStockOf(row)}</div>
                                     ) : null}
                                   </TableCell>
                                   <TableCell className="text-right font-mono text-xs">{formatCurrencyPlain(row.cost)}</TableCell>
@@ -442,8 +452,8 @@ export default function SparepartPage({
                               <div>
                                 <div className="text-muted-foreground">Stok</div>
                                 <div className="font-mono text-sm">{row.stock_qty}</div>
-                                {scope === "branch" ? (
-                                  <div className="text-[10px] text-muted-foreground">Pusat {row.central_stock_qty}</div>
+                                {scope === "branch" && centralStockOf(row) !== null ? (
+                                  <div className="text-[10px] text-muted-foreground">Pusat {centralStockOf(row)}</div>
                                 ) : null}
                               </div>
                               <div className="min-w-0"><div className="text-muted-foreground">Modal</div><div className="truncate font-mono">{formatCurrencyPlain(row.cost)}</div></div>

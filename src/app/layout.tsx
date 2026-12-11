@@ -55,6 +55,16 @@ export const viewport: Viewport = {
  */
 const THEME_SCRIPT = `!function(){try{var e=localStorage.getItem("cervise-theme")||"system",t=e==="system"?window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light":e,d=document.documentElement;d.classList.remove("light","dark"),d.classList.add(t),d.style.colorScheme=t}catch(e){}}()`;
 
+/**
+ * Script no-flash dunia tampilan (minimal/scifi/toy).
+ *
+ * `StyleWorldProvider` baru memasang `data-ui-world` di `useEffect`, jadi
+ * tanpa script ini setiap reload menampilkan tema default dulu (kanvas
+ * terang) sebelum berganti ke tema tersimpan (scifi gelap) - terlihat
+ * sebagai kedipan putih saat pindah cabang atau refresh.
+ */
+const STYLE_WORLD_SCRIPT = `!function(){try{var w=localStorage.getItem("cervise-style-world");if(w&&["minimal","scifi","toy","craft"].indexOf(w)>-1)document.documentElement.setAttribute("data-ui-world",w)}catch(e){}}()`;
+
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const locale = await getLocale();
   const messages = await getMessages();
@@ -68,6 +78,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         {/* Disuntikkan sebelum hydration, jadi tidak ada kedip tema. */}
         <Script id="cervise-theme-no-flash" strategy="beforeInteractive">
           {THEME_SCRIPT}
+        </Script>
+        <Script id="cervise-world-no-flash" strategy="beforeInteractive">
+          {STYLE_WORLD_SCRIPT}
         </Script>
         {/* enableSystem wajib true supaya opsi "Sistem" di ThemeToggle benar-benar
             mengikuti prefers-color-scheme; dengan false, pilihan itu diam-diam

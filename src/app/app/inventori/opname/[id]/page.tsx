@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { getActiveTenant } from "@/lib/supabase/actor";
+import { OPNAME_POSTER_ROLES } from "@/lib/operational/stock-opname";
 import { getSession } from "../actions";
 import { OpnameCountClient } from "./opname-count-client";
 
@@ -17,7 +18,8 @@ export default async function OpnameSessionPage({
     notFound();
   }
   const actor = await getActiveTenant();
-  const canPost = ["MASTER_ADMIN", "ADMIN"].includes(actor.role);
+  // Sama dengan gate RPC post_stock_opname, bukan daftar role yang lebih sempit.
+  const canPost = OPNAME_POSTER_ROLES.includes(actor.role);
 
   return (
     <div className="min-h-svh bg-transparent text-foreground">

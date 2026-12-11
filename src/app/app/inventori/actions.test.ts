@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { importInventori } from "./actions";
+import { importInventori, updateProductVariant } from "./actions";
 
 const { mocks } = vi.hoisted(() => {
   const rpc = vi.fn();
@@ -67,6 +67,17 @@ describe("importInventori menulis ke katalog pusat", () => {
     expect(query.eq).toHaveBeenCalledWith("organization_id", "org-1");
   });
 
+  it("mendistribusikan stok awal ke cabang aktif setelah item dibuat", async () => {
+    await importInventori([{ nama: "X" }]);
+    expect(mocks.rpc).toHaveBeenCalledWith("distribute_central_stock", {
+      p_central_item_id: "c1",
+      p_target_branch_id: "branch-1",
+      p_qty: 2,
+      p_expected_stock: 2,
+      p_imei: null,
+    });
+  });
+
   it("mengirim semua atribut varian ke create_central_item", async () => {
     await importInventori([{ nama: "X" }]);
     expect(mocks.rpc).toHaveBeenCalledWith("create_central_item", {
@@ -89,5 +100,51 @@ describe("importInventori menulis ke katalog pusat", () => {
       p_kondisi_notes: "catatan",
       p_garansi_days: 30,
     });
+  });
+});
+
+describe("edit varian dari halaman inventori", () => {
+  const row = { stock_qty: 4, central_item_id: "c1", name: "X", category: "Gadget", cost: 100, price: 200 };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.rpc.mockResolvedValue({ data: null, error: null });
+    mocks.getActiveTenant.mockResolvedValue({
+      supabase: { rpc: mocks.rpc, from: mocks.from }, orgId: "org-1", branchId: "branch-1", role: "ADMIN",
+    });
+  });
+
+  it("stok diubah lewat RPC ledger, bukan UPDATE kolom langsung", async () => {
+    const query = chain({ data: row, error: null });
+    mocks.from.mockReturnValue(query);
+
+    await updateProductVariant({ id: "p1", name: "X", cost: 100, price: 200, stock_qty: 6, storage: "128 GB" });
+
+    expect(query.update).toHaveBeenCalledWith({ storage: "128 GB" });
+    expect(mocks.rpc).toHaveBeenCalledWith("adjust_product_stock", {
+      p_product_id: "p1", p_delta: 2, p_expected_stock: 4,
+    });
+  });
+
+  it("master admin mengubah harga lewat katalog pusat", async () => {
+    mocks.getActiveTenant.mockResolvedValue({
+      supabase: { rpc: mocks.rpc, from: mocks.from }, orgId: "org-1", branchId: "branch-1", role: "MASTER_ADMIN",
+    });
+    const query = chain({ data: row, error: null });
+    mocks.from.mockReturnValue(query);
+
+    await updateProductVariant({ id: "p1", name: "X", cost: 100, price: 250 });
+
+    expect(query.update).not.toHaveBeenCalled();
+    expect(mocks.rpc).toHaveBeenCalledWith("update_central_item", {
+      p_central_item_id: "c1", p_name: "X", p_category: "Gadget", p_cost: 100, p_price: 250,
+    });
+  });
+
+  it("admin cabang tidak bisa mengubah harga", async () => {
+    mocks.from.mockReturnValue(chain({ data: row, error: null }));
+    await expect(updateProductVariant({ id: "p1", name: "X", cost: 100, price: 250 }))
+      .rejects.toThrow("Hanya Master Admin boleh mengubah nama/kategori/modal/harga");
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 });

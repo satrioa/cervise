@@ -113,7 +113,7 @@ export function ApproveRequestPanel({
                 key={row.id}
                 type="button"
                 aria-label={`Pilih request ${row.sku} ${row.qty} unit`}
-                onClick={() => { setRequestId(row.id); setDecidedQty(""); setReason(""); }}
+                onClick={() => { setRequestId(row.id); setCentralId(""); setDecidedQty(""); setReason(""); }}
                 className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-2 text-left text-xs ${row.id === requestId ? "bg-accent" : "hover:bg-muted"}`}
               >
                 <span className="min-w-0 truncate font-mono">{row.sku}</span>
