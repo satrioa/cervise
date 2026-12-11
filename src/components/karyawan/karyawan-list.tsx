@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { EllipsisIcon, MailIcon, PencilIcon, ShieldIcon, TrashIcon, UserMinusIcon, UserCheckIcon } from "lucide-react";
@@ -43,6 +43,10 @@ export function KaryawanList({ rows, branches }: { rows: KaryawanRow[]; branches
   const [busy, setBusy] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  // Role hasil ubah inline. Data server baru dipakai lagi setelah rows berubah.
+  const [roleEdits, setRoleEdits] = useState<Record<string, string>>({});
+
+  useEffect(() => { setRoleEdits({}); }, [rows]);
 
   const refresh = () => router.refresh();
 
@@ -50,9 +54,10 @@ export function KaryawanList({ rows, branches }: { rows: KaryawanRow[]; branches
     setBusy(true);
     try {
       await updateKaryawan({ profileId: row.profileId, employeeId: row.employeeId, fullName: row.fullName, phone: row.phone ?? "", email: row.email ?? "", role: nextRole, branchId: row.branchId ?? branches[0]?.id ?? "" });
+      // Jangan refresh saat popup Select baru ditutup: commit RSC di saat yang
+      // sama membuat React gagal melepas node popup ("removeChild" null).
+      setRoleEdits((prev) => ({ ...prev, [row.profileId]: nextRole }));
       toast.success("Role diperbarui");
-      playPageTransition();
-      refresh();
     } catch (e: unknown) { toast.error(e instanceof Error ? e.message : "Gagal"); }
     finally { setBusy(false); }
   };
@@ -124,9 +129,10 @@ export function KaryawanList({ rows, branches }: { rows: KaryawanRow[]; branches
           </TableHeader>
           <TableBody>
             {pageItems.map((m) => {
-              const tone = toneFor(m.role);
+              const role = roleEdits[m.profileId] ?? m.role;
+              const tone = toneFor(role);
               const initials = initialsFor(m.fullName);
-              const cabangName = m.branchName ?? "—";
+              const cabangName = m.branchName ?? "-";
               return (
                 <TableRow key={m.employeeId}>
                   <TableCell className="ps-4">
@@ -147,17 +153,17 @@ export function KaryawanList({ rows, branches }: { rows: KaryawanRow[]; branches
                         </div>
                         <div className="text-muted-foreground text-xs">{m.email ?? "—"}</div>
                         <div className="text-muted-foreground text-xs">
-                          {m.phone ?? (m.role === "TECHNICIAN" ? <Badge variant="outline" size="sm" className="text-[9px] uppercase tracking-wider">belum ada nomor</Badge> : "—")}
+                          {m.phone ?? (role === "TECHNICIAN" ? <Badge variant="outline" size="sm" className="text-[9px] uppercase tracking-wider">belum ada nomor</Badge> : "-")}
                         </div>
                       </div>
                     </div>
                   </TableCell>
                   <TableCell className="text-muted-foreground">{cabangName}</TableCell>
                   <TableCell>
-                    {m.role === "MASTER_ADMIN" ? (
+                    {role === "MASTER_ADMIN" ? (
                       <Badge variant="outline" className="gap-1"><ShieldIcon className="size-3" /> Master Admin</Badge>
                     ) : (
-                      <Select value={m.role} onValueChange={(v) => v && handleRoleChange(m, v)} disabled={busy}>
+                      <Select value={role} onValueChange={(v) => v && handleRoleChange(m, v)} disabled={busy}>
                         <SelectTrigger className="h-8 w-36 text-sm" size="sm"><SelectValue /></SelectTrigger>
                         <SelectPopup>{ROLES.filter((r) => r.value !== "MASTER_ADMIN").map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}</SelectPopup>
                       </Select>

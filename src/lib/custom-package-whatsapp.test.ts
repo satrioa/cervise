@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { buildCustomPackageWhatsAppUrl, CUSTOM_PACKAGE_MESSAGE } from "./custom-package-whatsapp";
 
 describe("buildCustomPackageWhatsAppUrl", () => {
-  it("mengarah ke harga bila nomor belum diisi", () => {
-    expect(buildCustomPackageWhatsAppUrl(undefined)).toBe("#harga");
-    expect(buildCustomPackageWhatsAppUrl("  ")).toBe("#harga");
+  it("fallback ke signup bila nomor belum diisi", () => {
+    expect(buildCustomPackageWhatsAppUrl(undefined)).toBe("/signup");
+    expect(buildCustomPackageWhatsAppUrl("  ")).toBe("/signup");
   });
 
   it("membuat link wa.me dengan pesan template ter-encode", () => {

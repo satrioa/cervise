@@ -65,7 +65,7 @@ export function PageHeader({
         className,
       )}
     >
-      <PageHeaderContainer className="flex min-h-16 flex-row items-center justify-between gap-4">
+      <PageHeaderContainer className="flex min-h-16 flex-row items-center justify-between gap-4 group-data-[shell=compact]/shell:hidden lg:group-data-[shell=compact]/shell:flex">
         <div className="min-w-0 flex-1 group-data-[shell=compact]/shell:hidden lg:group-data-[shell=compact]/shell:block">
           <PageBreadcrumb title={title} titleClassName={titleClassName} />
         </div>

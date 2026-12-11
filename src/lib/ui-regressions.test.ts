@@ -61,6 +61,20 @@ describe("regresi UI", () => {
     expect(read("src/components/servis/servis-form.tsx")).not.toContain("router.refresh()");
   });
 
+  it("ganti role inline tidak refresh saat popup Select ditutup", () => {
+    const source = read("src/components/karyawan/karyawan-list.tsx");
+    const handler = source.slice(source.indexOf("const handleRoleChange"), source.indexOf("const handleToggle"));
+    expect(handler).toContain("setRoleEdits");
+    expect(handler).not.toContain("router.refresh()");
+    expect(handler).not.toContain("playPageTransition()");
+  });
+
+  it("form produk tidak memakai datalist native (memicu removeChild)", () => {
+    const source = read("src/components/inventori/product-variant-dialog.tsx");
+    expect(source).not.toContain("<datalist");
+    expect(source).not.toContain("list=\"single-");
+  });
+
   it("pindah cabang memakai reload penuh tanpa transisi RSC", () => {
     const source = read("src/lib/branch-context.tsx");
     expect(source).toContain("window.location.reload()");

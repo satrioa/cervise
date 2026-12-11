@@ -32,7 +32,7 @@ function RincianServis({ data }: { data: DialogData }) {
   const active = data.spareparts.filter((sp) => !sp.is_returned);
 
   return (
-    <div className="self-start rounded-lg border bg-muted/30 p-4 space-y-3">
+    <div className="rounded-lg border bg-muted/30 p-4 space-y-3">
       <h3 className="font-semibold text-sm">Rincian Servis</h3>
       <div className="space-y-0.5">
         <div className="font-medium leading-tight">{device}</div>
@@ -76,7 +76,7 @@ function RincianServis({ data }: { data: DialogData }) {
 function PaymentDialogSkeleton() {
   return (
     <div className="grid gap-4 md:h-full md:grid-cols-[minmax(0,35fr)_minmax(0,65fr)]">
-      <div className="self-start space-y-3 rounded-lg border bg-muted/30 p-4">
+      <div className="space-y-3 rounded-lg border bg-muted/30 p-4">
         <Skeleton className="h-4 w-24" />
         <Skeleton className="h-5 w-40" />
         <Skeleton className="h-3 w-28" />

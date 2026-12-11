@@ -9,7 +9,7 @@ Mohon info detail & penawarannya. Terima kasih.`;
 
 export function buildCustomPackageWhatsAppUrl(number: string | undefined | null): string {
   const digits = (number ?? "").replace(/\D/g, "");
-  if (!digits) return "#harga";
+  if (!digits) return "/signup";
   return `https://wa.me/${digits}?text=${encodeURIComponent(CUSTOM_PACKAGE_MESSAGE)}`;
 }
 
@@ -25,7 +25,7 @@ export function buildCustomQuoteWhatsAppUrl(
   },
 ): string {
   const digits = (number ?? "").replace(/\D/g, "");
-  if (!digits) return "#harga";
+  if (!digits) return "/signup";
   const rupiah = (value: number) =>
     `Rp${new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 }).format(value)}`;
   const message = `Halo Admin Kaggo, saya ingin paket Custom / Pay as You Grow.

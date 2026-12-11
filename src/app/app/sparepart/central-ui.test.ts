@@ -8,10 +8,10 @@ describe("halaman sparepart gudang pusat", () => {
     expect(read("src/app/app/sparepart/page.tsx")).toContain("isMasterAdmin={isMasterAdmin}");
   });
 
-  it("memiliki toggle scope pusat/cabang dan tombol request", () => {
+  it("tidak punya toggle scope, hanya tombol request", () => {
     const ui = read("src/app/app/sparepart/sparepart-client.tsx");
-    expect(ui).toContain('value="central"');
-    expect(ui).toContain('value="branch"');
+    expect(ui).not.toContain("Scope stok");
+    expect(ui).not.toContain("setScope");
     expect(ui).toContain("Request Stok");
     expect(ui).not.toContain("Tambah Sparepart");
   });
@@ -34,10 +34,9 @@ describe("halaman sparepart gudang pusat", () => {
     expect(ui).not.toContain("canManage");
   });
 
-  it("toggle scope hanya master admin dan stok pusat tidak diambil cabang", () => {
+  it("scope mengikuti branch switch: semua cabang = stok pusat", () => {
     const ui = read("src/app/app/sparepart/sparepart-client.tsx");
-    expect(ui).toMatch(/\{isMasterAdmin && \(\s*<Tabs/);
-    expect(ui).toContain('from "@/components/ui/tabs"');
+    expect(ui).toContain('const scope: Scope = isMasterAdmin && branch.id === "all" ? "central" : "branch";');
     expect(ui).not.toContain("ToggleGroup");
     expect(ui).toMatch(/if \(isMasterAdmin\) \{\s*const \[branchRows, centralRows\] = await Promise\.all\(\[listSpareparts\(term\), listCentralItems\(term\)\]\)/);
     expect(ui.match(/listCentralItems\(term\)/g) ?? []).toHaveLength(1);
@@ -87,5 +86,25 @@ describe("halaman sparepart gudang pusat", () => {
   it("batch gagal me-reload daftar tanpa menutup dialog", () => {
     expect(read("src/components/sparepart/central-stock-dialogs.tsx")).toContain("onReload()");
     expect(read("src/app/app/sparepart/sparepart-client.tsx")).toContain("onReload={() => void reload()}");
+  });
+
+  it("baris cabang tanpa stok hanya menawarkan request stok", () => {
+    const ui = read("src/app/app/sparepart/sparepart-client.tsx");
+    expect(ui).toContain('const outOfStock = (row: SparepartRow) => scope === "branch" && row.stock_qty <= 0;');
+    expect(ui).toContain("outOfStock(row) && canRequest");
+    expect(ui).toContain("onClick={() => openRequest(row)}");
+    expect(ui).toContain("initialItemId={requestItemId ?? undefined}");
+    // Stok gudang pusat ikut tampil di daftar cabang.
+    expect(ui).toContain("Pusat {row.central_stock_qty}");
+  });
+
+  it("daftar stok punya dua mode tampilan: tabel dan kartu", () => {
+    const ui = read("src/app/app/sparepart/sparepart-client.tsx");
+    expect(ui).toContain('useState<"table" | "grid">("table")');
+    expect(ui).toContain('value="table"');
+    expect(ui).toContain('value="grid"');
+    expect(ui).toContain('view === "table" ? (');
+    // Aksi baris dipakai kedua mode dari satu sumber, bukan disalin.
+    expect(ui.match(/\{rowActions\(row\)\}/g) ?? []).toHaveLength(2);
   });
 });

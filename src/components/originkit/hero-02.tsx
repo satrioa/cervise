@@ -26,7 +26,6 @@ const A = "/originkit/hero-02";
 const NAV_LINKS = [
   { label: "Home", href: "#top" },
   { label: "Fitur", href: "#fitur" },
-  { label: "Harga", href: "#harga" },
   { label: "FAQ", href: "#faq" },
 ] as const;
 
@@ -923,11 +922,21 @@ const Section11 = ({ isLoggedIn, user, dashboardHref }: { isLoggedIn?: boolean; 
 
               <div className="flex w-full max-w-[556px] animate-page-reveal flex-col items-center gap-3 will-change-transform [animation-delay:200ms]">
                 <div className="flex flex-wrap items-center justify-center gap-3">
-                  <Button variant="candy" color="blue" size="lg" render={<Link href={isLoggedIn ? dashboardHref ?? "/app" : "/signup"}>Mulai Trial Gratis</Link>}>
+                  <Button
+                    variant="candy"
+                    color="blue"
+                    size="lg"
+                    render={
+                      <a
+                        href="https://wa.me/6287780722775?text=Halo%2C%20saya%20tertarik%20untuk%20mencoba%20trial%20Kaggo.%20Boleh%20dibantu%20informasi%20lebih%20lanjut%20untuk%20memulai%20trial%3F%20Terima%20kasih."
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Mulai Trial Gratis
+                      </a>
+                    }
+                  >
                     Mulai Trial Gratis
-                  </Button>
-                  <Button variant="outline" color="neutral" size="lg" className="text-black hover:text-blue-600" render={<Link href="#harga">Lihat Harga</Link>}>
-                    Lihat Harga
                   </Button>
                 </div>
               </div>

@@ -54,8 +54,7 @@ export function FaqSection() {
           <AccordionItem value="faq-4">
             <AccordionTrigger>Bisakah mengelola beberapa cabang?</AccordionTrigger>
             <AccordionPanel className="pb-4">
-              Bisa. Jumlah cabang dan karyawan menyesuaikan paket yang dipilih. Anda bisa
-              berpindah cabang dari header aplikasi tanpa keluar akun.
+              Bisa. Anda bisa mengelola beberapa cabang dan berpindah cabang dari header aplikasi tanpa keluar akun.
             </AccordionPanel>
           </AccordionItem>
 

@@ -190,7 +190,7 @@ describe("daftar karyawan", () => {
 
   it("menandai teknisi yang belum punya nomor", () => {
     expect(list).toContain("belum ada nomor");
-    expect(list).toContain('m.role === "TECHNICIAN"');
+    expect(list).toContain('role === "TECHNICIAN"');
   });
 });
 

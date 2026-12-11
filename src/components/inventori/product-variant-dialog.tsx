@@ -31,8 +31,6 @@ type Props = {
   editGroup?: { group: InventoryGroup; type: "BARU" | "BEKAS" } | null;
 };
 
-const STORAGE_PRESETS = ["64 GB", "128 GB", "256 GB", "512 GB", "1 TB"];
-const WARNA_SUGGESTIONS = ["Black", "White", "Silver", "Gold", "Blue", "Red", "Green", "Purple", "Titanium"];
 const CATEGORY_OPTIONS = ["Gadget", "Aksesori", "Lainnya"];
 const ACCEPT = ALLOWED_PHOTO_TYPES.join(",");
 
@@ -749,7 +747,6 @@ export function ProductVariantDialog({ open, onOpenChange, onSuccess, editProduc
                             onChange={(e: ChangeEvent<HTMLInputElement>) => setOption(axis.id, opt.id, e.target.value)}
                             placeholder={axis.key === "storage" ? "cth. 128 GB" : "cth. White"}
                             className={`h-8 w-36 rounded-full [appearance:textfield] [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-list-button]:hidden ${hasVal ? "pr-8" : ""}`}
-                            list={axis.key === "storage" ? `storage-suggest-${axis.id}` : axis.key === "warna" ? `warna-suggest-${axis.id}` : undefined}
                           />
                           {hasVal && (
                             <button type="button" onClick={() => removeOption(axis.id, opt.id)} aria-label="Hapus opsi" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground">
@@ -760,8 +757,6 @@ export function ProductVariantDialog({ open, onOpenChange, onSuccess, editProduc
                       );
                     })}
                   </div>
-                  {axis.key === "storage" && <datalist id={`storage-suggest-${axis.id}`}>{STORAGE_PRESETS.map((s) => <option key={s} value={s} />)}</datalist>}
-                  {axis.key === "warna" && <datalist id={`warna-suggest-${axis.id}`}>{WARNA_SUGGESTIONS.map((w) => <option key={w} value={w} />)}</datalist>}
                 </div>
               </div>
             );
@@ -775,12 +770,10 @@ export function ProductVariantDialog({ open, onOpenChange, onSuccess, editProduc
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5"><Label>Storage *</Label>
-          <Input value={sStorage} onChange={(e: ChangeEvent<HTMLInputElement>) => setSStorage(e.target.value)} placeholder="cth. 128 GB" list="single-storage-suggest" />
-          <datalist id="single-storage-suggest">{STORAGE_PRESETS.map((s) => <option key={s} value={s} />)}</datalist>
+          <Input value={sStorage} onChange={(e: ChangeEvent<HTMLInputElement>) => setSStorage(e.target.value)} placeholder="cth. 128 GB" />
         </div>
         <div className="space-y-1.5"><Label>Warna *</Label>
-          <Input value={sWarna} onChange={(e: ChangeEvent<HTMLInputElement>) => setSWarna(e.target.value)} placeholder="cth. Black" list="single-warna-suggest" />
-          <datalist id="single-warna-suggest">{WARNA_SUGGESTIONS.map((w) => <option key={w} value={w} />)}</datalist>
+          <Input value={sWarna} onChange={(e: ChangeEvent<HTMLInputElement>) => setSWarna(e.target.value)} placeholder="cth. Black" />
         </div>
       </div>
       <div className="space-y-1.5"><Label>Stok qty *</Label><Input type="number" min={0} value={sStock} onChange={(e: ChangeEvent<HTMLInputElement>) => setSStock(e.target.value)} /></div>
@@ -802,12 +795,10 @@ export function ProductVariantDialog({ open, onOpenChange, onSuccess, editProduc
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5"><Label>Storage *</Label>
-          <Input value={bStorage} onChange={(e: ChangeEvent<HTMLInputElement>) => setBStorage(e.target.value)} placeholder="cth. 128 GB" list="bekas-single-storage" />
-          <datalist id="bekas-single-storage">{STORAGE_PRESETS.map((s) => <option key={s} value={s} />)}</datalist>
+          <Input value={bStorage} onChange={(e: ChangeEvent<HTMLInputElement>) => setBStorage(e.target.value)} placeholder="cth. 128 GB" />
         </div>
         <div className="space-y-1.5"><Label>Warna *</Label>
-          <Input value={bWarna} onChange={(e: ChangeEvent<HTMLInputElement>) => setBWarna(e.target.value)} placeholder="cth. Black" list="bekas-single-warna" />
-          <datalist id="bekas-single-warna">{WARNA_SUGGESTIONS.map((w) => <option key={w} value={w} />)}</datalist>
+          <Input value={bWarna} onChange={(e: ChangeEvent<HTMLInputElement>) => setBWarna(e.target.value)} placeholder="cth. Black" />
         </div>
       </div>
       <div className="space-y-1.5"><Label>IMEI * (15 digit)</Label><Input value={bImei} onChange={(e: ChangeEvent<HTMLInputElement>) => setBImei(e.target.value.replace(/\D/g, "").slice(0, 15))} placeholder="356938035412345" inputMode="numeric" maxLength={15} /></div>

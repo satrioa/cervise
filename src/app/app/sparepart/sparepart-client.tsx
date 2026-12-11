@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { PackageCheckIcon, PackageIcon, PencilIcon, PlusIcon, SearchIcon, ShoppingCartIcon, TagIcon, TrashIcon, TriangleAlertIcon, TruckIcon, XIcon } from "lucide-react";
+import { LayoutGridIcon, PackageCheckIcon, PackageIcon, PencilIcon, PlusIcon, SearchIcon, ShoppingCartIcon, TableIcon, TagIcon, TrashIcon, TriangleAlertIcon, TruckIcon, XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -49,7 +49,8 @@ const EMPTY = {
 
 export default function SparepartPage({ isMasterAdmin, canRequest }: { isMasterAdmin: boolean; canRequest: boolean }) {
   const { branch, branches } = useBranch();
-  const [scope, setScope] = useState<Scope>(() => (isMasterAdmin ? "central" : "branch"));
+  // Tanpa toggle: scope mengikuti branch switcher. "Semua cabang" = stok pusat.
+  const scope: Scope = isMasterAdmin && branch.id === "all" ? "central" : "branch";
   const [rows, setRows] = useState<SparepartRow[]>([]);
   const [centralItems, setCentralItems] = useState<CentralItemRow[]>([]);
   const [categories, setCategories] = useState<string[]>(["Sparepart"]);
@@ -65,7 +66,9 @@ export default function SparepartPage({ isMasterAdmin, canRequest }: { isMasterA
   const [purchaseQty, setPurchaseQty] = useState("1");
   const [purchaseCost, setPurchaseCost] = useState("");
   const [dialogMode, setDialogMode] = useState<DialogMode | null>(null);
+  const [requestItemId, setRequestItemId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [view, setView] = useState<"table" | "grid">("table");
 
   const reload = async (term = q) => {
     setLoading(true);
@@ -94,10 +97,10 @@ export default function SparepartPage({ isMasterAdmin, canRequest }: { isMasterA
     const t = setTimeout(() => reload(q), 250);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, branch.id, scope]);
+  }, [q, branch.id]);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { setPage(1); }, [q, branch.id, scope]);
+  useEffect(() => { setPage(1); }, [q, branch.id]);
 
   const displayRows: SparepartRow[] = scope === "central"
     ? centralItems.map((item) => ({
@@ -106,6 +109,7 @@ export default function SparepartPage({ isMasterAdmin, canRequest }: { isMasterA
         name: item.name,
         category: item.category,
         stock_qty: item.stock_qty,
+        central_stock_qty: item.stock_qty,
         low_stock_threshold: DEFAULT_LOW_STOCK_THRESHOLD,
         cost: item.cost,
         price: item.price,
@@ -123,7 +127,9 @@ export default function SparepartPage({ isMasterAdmin, canRequest }: { isMasterA
         category: row.category,
         cost: row.cost,
         price: row.price,
-        stock_qty: row.stock_qty,
+        // Request diambil dari gudang pusat, jadi dialog menampilkan stok pusat,
+        // bukan stok cabang yang justru sedang habis.
+        stock_qty: row.central_stock_qty,
         is_serialized: false,
         imei: null,
         parent_key: null,
@@ -242,13 +248,51 @@ export default function SparepartPage({ isMasterAdmin, canRequest }: { isMasterA
     }
   };
 
+  const openRequest = (row?: SparepartRow) => {
+    setRequestItemId(row?.id ?? null);
+    setDialogMode("request");
+  };
+
+  /**
+   * Baris cabang tanpa stok tidak bisa dipakai; satu-satunya aksi adalah
+   * meminta stok ke gudang pusat. Baris lain tetap memakai aksi normal.
+   */
+  const outOfStock = (row: SparepartRow) => scope === "branch" && row.stock_qty <= 0;
+
+  // Satu sumber aksi baris, dipakai tabel maupun kartu.
+  const rowActions = (row: SparepartRow) =>
+    outOfStock(row) && canRequest ? (
+      <div className="flex justify-end">
+        <Button variant="outline" size="sm" className="h-7 px-2" onClick={() => openRequest(row)}>
+          <ShoppingCartIcon className="size-3.5" /> Request Stok
+        </Button>
+      </div>
+    ) : isMasterAdmin ? (
+      <div className="flex justify-end gap-1">
+        <Button variant="ghost" size="sm" className="h-7 px-2" onClick={() => handleToggle(row)}>
+          {row.is_active ? "Nonaktifkan" : "Aktifkan"}
+        </Button>
+        <Button variant="ghost" size="icon-sm" aria-label={`Edit ${row.name}`} onClick={() => openEdit(row)}>
+          <PencilIcon className="size-3.5" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`Hapus ${row.name}`}
+          className="text-destructive hover:text-destructive"
+          onClick={() => handleDelete(row)}
+        >
+          <TrashIcon className="size-3.5" />
+        </Button>
+      </div>
+    ) : null;
+
   return (
     <div className="min-h-svh bg-transparent">
       <PageHeader
         title="Sparepart"
         titleClassName="font-heading text-2xl"
         description="Stok gudang pusat dan stok cabang. Stok berkurang saat dipakai di servis atau didistribusikan."
-        containerClassName="max-w-4xl"
         search={
           <InputGroup className="w-full max-w-sm">
             <InputGroupAddon>
@@ -265,19 +309,6 @@ export default function SparepartPage({ isMasterAdmin, canRequest }: { isMasterA
         }
         actions={
           <div className="flex shrink-0 flex-wrap items-center gap-2">
-            {isMasterAdmin && (
-              <Tabs
-                value={scope}
-                onValueChange={(next) => {
-                  if (next === "central" || next === "branch") setScope(next);
-                }}
-              >
-                <TabsList aria-label="Scope stok">
-                  <TabsTab value="central">Pusat</TabsTab>
-                  <TabsTab value="branch">Cabang</TabsTab>
-                </TabsList>
-              </Tabs>
-            )}
             <RefreshDataButton onRefresh={() => reload(q)} />
             <Button variant="outline" size="sm" className="h-8" render={<Link href="/app/sparepart/opname" />}>
               <PackageCheckIcon className="size-3.5" /> Stock Opname
@@ -302,7 +333,7 @@ export default function SparepartPage({ isMasterAdmin, canRequest }: { isMasterA
               </>
             )}
             {scope === "branch" && canRequest && (
-              <Button variant="outline" size="sm" className="h-8" onClick={() => setDialogMode("request")} disabled={requestItems.length === 0}>
+              <Button variant="outline" size="sm" className="h-8" onClick={() => openRequest()} disabled={requestItems.length === 0}>
                 <ShoppingCartIcon className="size-3.5" /> Request Stok
               </Button>
             )}
@@ -323,7 +354,7 @@ export default function SparepartPage({ isMasterAdmin, canRequest }: { isMasterA
         }
       />
 
-      <div className="mx-auto max-w-4xl space-y-6 px-4 sm:px-6 lg:px-8 py-8">
+      <div className="w-full space-y-6 px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[
             { label: "Total jenis", value: formatNumberPlain(stockSummary.totalJenis) },
@@ -338,11 +369,11 @@ export default function SparepartPage({ isMasterAdmin, canRequest }: { isMasterA
           ))}
         </div>
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-10">
-          <div className="min-w-0 lg:col-span-8">
+        <div className="flex flex-col gap-4">
+          <div className="min-w-0">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between gap-4">
-                <div>
+                <div className="min-w-0">
                   <CardTitle className="flex items-center gap-2 text-base">
                     <PackageIcon className="size-4" /> Daftar {scope === "central" ? "Item Pusat" : "Sparepart Cabang"}
                   </CardTitle>
@@ -350,8 +381,15 @@ export default function SparepartPage({ isMasterAdmin, canRequest }: { isMasterA
                     {displayRows.length} item · {scope === "central" ? "Gudang pusat" : branch.label}
                   </CardDescription>
                 </div>
+                <Tabs value={view} onValueChange={(v) => setView(v as "table" | "grid")} className="shrink-0">
+                  <TabsList>
+                    <TabsTab value="table" aria-label="Tampilan tabel" className="px-2.5"><TableIcon className="size-4" /></TabsTab>
+                    <TabsTab value="grid" aria-label="Tampilan kartu" className="px-2.5"><LayoutGridIcon className="size-4" /></TabsTab>
+                  </TabsList>
+                </Tabs>
               </CardHeader>
               <CardContent>
+                {view === "table" ? (
                 <div className="overflow-hidden rounded-lg border">
                   <Table>
                     <TableHeader>
@@ -380,44 +418,66 @@ export default function SparepartPage({ isMasterAdmin, canRequest }: { isMasterA
                         </TableRow>
                       ) : (
                         pageItems.map((row) => (
-                          <TableRow key={row.id} className={row.is_active ? "" : "opacity-50"}>
+                          <TableRow
+                            key={row.id}
+                            aria-disabled={outOfStock(row) || undefined}
+                            className={!row.is_active || outOfStock(row) ? "opacity-50" : ""}
+                          >
                             <TableCell className="font-medium">{row.name}</TableCell>
                             <TableCell className="font-mono text-xs text-muted-foreground">{row.sku}</TableCell>
                             <TableCell>
                               <Badge variant="secondary">{row.category}</Badge>
                             </TableCell>
-                            <TableCell className="text-right font-mono">{row.stock_qty}</TableCell>
+                            <TableCell className="text-right font-mono">
+                              <div>{row.stock_qty}</div>
+                              {scope === "branch" ? (
+                                <div className="font-sans text-[10px] text-muted-foreground">Pusat {row.central_stock_qty}</div>
+                              ) : null}
+                            </TableCell>
                             <TableCell className="text-right font-mono text-xs">{formatCurrencyPlain(row.cost)}</TableCell>
                             <TableCell className="text-right font-mono text-xs">{formatCurrencyPlain(row.price)}</TableCell>
-                            <TableCell>
-                              <div className="flex justify-end gap-1">
-                                {isMasterAdmin && (
-                                  <>
-                                    <Button variant="ghost" size="sm" className="h-7 px-2" onClick={() => handleToggle(row)}>
-                                      {row.is_active ? "Nonaktifkan" : "Aktifkan"}
-                                    </Button>
-                                    <Button variant="ghost" size="icon-sm" aria-label={`Edit ${row.name}`} onClick={() => openEdit(row)}>
-                                      <PencilIcon className="size-3.5" />
-                                    </Button>
-                                    <Button
-                                      variant="ghost"
-                                      size="icon-sm"
-                                      aria-label={`Hapus ${row.name}`}
-                                      className="text-destructive hover:text-destructive"
-                                      onClick={() => handleDelete(row)}
-                                    >
-                                      <TrashIcon className="size-3.5" />
-                                    </Button>
-                                  </>
-                                )}
-                              </div>
-                            </TableCell>
+                            <TableCell>{rowActions(row)}</TableCell>
                           </TableRow>
                         ))
                       )}
                     </TableBody>
                   </Table>
                 </div>
+                ) : loading ? (
+                  <p className="py-8 text-center text-sm text-muted-foreground">Memuat item...</p>
+                ) : displayRows.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-muted-foreground">Belum ada item di scope ini.</p>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {pageItems.map((row) => (
+                      <div
+                        key={row.id}
+                        aria-disabled={outOfStock(row) || undefined}
+                        className={`min-w-0 rounded-lg border p-3 ${!row.is_active || outOfStock(row) ? "opacity-50" : ""}`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="truncate font-medium" title={row.name}>{row.name}</div>
+                            <div className="font-mono text-xs text-muted-foreground">{row.sku}</div>
+                          </div>
+                          <Badge variant="secondary" className="shrink-0">{row.category}</Badge>
+                        </div>
+                        <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
+                          <div>
+                            <div className="text-muted-foreground">Stok</div>
+                            <div className="font-mono text-sm">{row.stock_qty}</div>
+                            {scope === "branch" ? (
+                              <div className="text-[10px] text-muted-foreground">Pusat {row.central_stock_qty}</div>
+                            ) : null}
+                          </div>
+                          <div className="min-w-0"><div className="text-muted-foreground">Modal</div><div className="truncate font-mono">{formatCurrencyPlain(row.cost)}</div></div>
+                          <div className="min-w-0"><div className="text-muted-foreground">Harga</div><div className="truncate font-mono">{formatCurrencyPlain(row.price)}</div></div>
+                        </div>
+                        <div className="mt-2">{rowActions(row)}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {displayRows.length > 0 ? (
                   <div className="mt-3 flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -442,7 +502,7 @@ export default function SparepartPage({ isMasterAdmin, canRequest }: { isMasterA
           </div>
 
           {alerts.length > 0 ? (
-            <div className="min-w-0 lg:col-span-2">
+            <div className="min-w-0">
               <Card className="h-full">
                 <CardHeader className="pb-3">
                   <CardTitle className="flex items-center gap-2 text-sm text-amber-600 dark:text-amber-400">
@@ -614,8 +674,9 @@ export default function SparepartPage({ isMasterAdmin, canRequest }: { isMasterA
       </DialogPrimitive.Root>
 
       <CentralStockDialogs
-        key={dialogMode ?? "closed"}
+        key={`${dialogMode ?? "closed"}-${requestItemId ?? ""}`}
         mode={dialogMode}
+        initialItemId={requestItemId ?? undefined}
         items={requestItems}
         branches={branches}
         currentBranchId={branch.id}
