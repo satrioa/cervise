@@ -22,7 +22,10 @@ describe("tab navigasi halaman sparepart", () => {
   it("tab disimpan di URL dan fallback ke stok", () => {
     expect(page).toContain("searchParams: Promise<{ tab?: string }>");
     expect(page).toContain('initialTab={tab ?? "stok"}');
-    expect(ui).toContain("router.replace(`/app/sparepart?tab=${next}`, { scroll: false })");
+    // Sinkron URL tanpa navigasi Next: router.replace saat tab berganti
+    // meninggalkan tree mati (halaman tidak bisa diklik).
+    expect(ui).toContain("window.history.replaceState(null, \"\", `/app/sparepart?tab=${next}`)");
+    expect(ui).not.toContain("router.replace(");
     expect(ui).toContain('allowedTabs.includes(initialTab as TabKey) ? (initialTab as TabKey) : "stok"');
     expect(ui).toContain("if (!allowedTabs.includes(next)) return;");
   });

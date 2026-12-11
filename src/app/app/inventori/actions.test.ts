@@ -67,38 +67,30 @@ describe("importInventori menulis ke katalog pusat", () => {
     expect(query.eq).toHaveBeenCalledWith("organization_id", "org-1");
   });
 
-  it("mendistribusikan stok awal ke cabang aktif setelah item dibuat", async () => {
+  it("mengirim seluruh baris ke satu RPC batch (atomik)", async () => {
     await importInventori([{ nama: "X" }]);
-    expect(mocks.rpc).toHaveBeenCalledWith("distribute_central_stock", {
-      p_central_item_id: "c1",
-      p_target_branch_id: "branch-1",
-      p_qty: 2,
-      p_expected_stock: 2,
-      p_imei: null,
-    });
-  });
-
-  it("mengirim semua atribut varian ke create_central_item", async () => {
-    await importInventori([{ nama: "X" }]);
-    expect(mocks.rpc).toHaveBeenCalledWith("create_central_item", {
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+    expect(mocks.rpc).toHaveBeenCalledWith("import_central_items", {
       p_organization_id: "org-1",
-      p_kind: "PRODUCT",
-      p_sku: "IP-14",
-      p_name: "iPhone 14",
-      p_category: "Gadget",
-      p_cost: 100,
-      p_price: 200,
-      p_stock_qty: 2,
-      p_is_serialized: false,
-      p_imei: null,
-      p_parent_key: "iphone-14",
-      p_barcode: "BC-1",
-      p_variant_type: "BARU",
-      p_storage: "256 GB",
-      p_warna: "Blue",
-      p_bh_percent: null,
-      p_kondisi_notes: "catatan",
-      p_garansi_days: 30,
+      p_branch_id: "branch-1",
+      p_items: [{
+        sku: "IP-14",
+        name: "iPhone 14",
+        category: "Gadget",
+        cost: 100,
+        price: 200,
+        stock_qty: 2,
+        is_serialized: false,
+        imei: null,
+        parent_key: "iphone-14",
+        barcode: "BC-1",
+        variant_type: "BARU",
+        storage: "256 GB",
+        warna: "Blue",
+        bh_percent: null,
+        kondisi_notes: "catatan",
+        garansi_days: 30,
+      }],
     });
   });
 });

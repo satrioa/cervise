@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { LayoutGridIcon, PackageIcon, PencilIcon, PlusIcon, SearchIcon, ShoppingCartIcon, TableIcon, TagIcon, TrashIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
@@ -85,7 +84,6 @@ export default function SparepartPage({
   opnameSessions?: OpnameSession[];
   initialTab?: string;
 }) {
-  const router = useRouter();
   const { branch, branches } = useBranch();
   // Tanpa toggle: scope mengikuti branch switcher. "Semua cabang" = stok pusat.
   const scope: Scope = isMasterAdmin && branch.id === "all" ? "central" : "branch";
@@ -102,7 +100,9 @@ export default function SparepartPage({
   const changeTab = (next: TabKey) => {
     if (!allowedTabs.includes(next)) return;
     setTab(next);
-    router.replace(`/app/sparepart?tab=${next}`, { scroll: false });
+    // URL disinkronkan tanpa navigasi Next: `router.replace` saat tab berganti
+    // memicu commit RSC yang meninggalkan tree mati (halaman tidak bisa diklik).
+    window.history.replaceState(null, "", `/app/sparepart?tab=${next}`);
   };
 
   const [rows, setRows] = useState<SparepartRow[]>([]);

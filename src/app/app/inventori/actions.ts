@@ -202,48 +202,35 @@ export async function importInventori(rows: InventoriImportRow[]): Promise<{ ins
   );
   if (errors.length > 0) {
     const shown = errors.slice(0, 5).join("\n");
-    const rest = errors.length > 5 ? `\nÃ¢â‚¬Â¦ dan ${errors.length - 5} baris lain` : "";
+    const rest = errors.length > 5 ? `\n… dan ${errors.length - 5} baris lain` : "";
     throw new Error(shown + rest);
   }
 
-  // shortcut: tiap baris adalah RPC sendiri, jadi kegagalan di tengah impor bisa
-  // meninggalkan sebagian item. Impor sudah divalidasi penuh di atas; bungkus
-  // dalam satu RPC batch kalau kebutuhan rollback penuh muncul.
-  for (const product of products) {
-    const { data: createdId, error } = await actor.supabase.rpc("create_central_item", {
-      p_organization_id: actor.orgId,
-      p_kind: "PRODUCT",
-      p_sku: product.sku,
-      p_name: product.name,
-      p_category: product.category,
-      p_cost: product.cost,
-      p_price: product.price,
-      p_stock_qty: product.stock_qty,
-      p_is_serialized: product.variant_type === "BEKAS",
-      p_imei: product.imei,
-      p_parent_key: product.parent_key,
-      p_barcode: product.barcode,
-      p_variant_type: product.variant_type,
-      p_storage: product.storage,
-      p_warna: product.warna,
-      p_bh_percent: product.bh_percent,
-      p_kondisi_notes: product.kondisi_notes,
-      p_garansi_days: product.garansi_days,
-    });
-    if (error) throw new Error(`${product.sku}: ${error.message}`);
-
-    // Stok awal ada di pusat; kirim ke cabang aktif agar langsung terlihat.
-    if (product.stock_qty > 0) {
-      const { error: distributeError } = await actor.supabase.rpc("distribute_central_stock", {
-        p_central_item_id: createdId,
-        p_target_branch_id: branchId,
-        p_qty: product.stock_qty,
-        p_expected_stock: product.stock_qty,
-        p_imei: product.variant_type === "BEKAS" ? product.imei : null,
-      });
-      if (distributeError) throw new Error(`${product.sku}: ${distributeError.message}`);
-    }
-  }
+  // Satu RPC = satu transaksi: semua item masuk atau tidak sama sekali, dan
+  // stok awalnya langsung didistribusikan ke cabang aktif.
+  const { error } = await actor.supabase.rpc("import_central_items", {
+    p_organization_id: actor.orgId,
+    p_branch_id: branchId,
+    p_items: products.map((product) => ({
+      sku: product.sku,
+      name: product.name,
+      category: product.category,
+      cost: product.cost,
+      price: product.price,
+      stock_qty: product.stock_qty,
+      is_serialized: product.variant_type === "BEKAS",
+      imei: product.imei,
+      parent_key: product.parent_key,
+      barcode: product.barcode,
+      variant_type: product.variant_type,
+      storage: product.storage,
+      warna: product.warna,
+      bh_percent: product.bh_percent,
+      kondisi_notes: product.kondisi_notes,
+      garansi_days: product.garansi_days,
+    })),
+  });
+  if (error) throw new Error(error.message);
 
   return { inserted: products.length };
 }
