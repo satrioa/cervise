@@ -12,11 +12,20 @@ describe("server action notifikasi", () => {
     expect(source).toContain("getActiveTenant()");
     expect(source).toMatch(/getNotifications\(\)\s*:/);
     expect(source).not.toMatch(/getNotifications\([^)]*role/);
+    expect(source).toContain('.contains("audience_roles", [actor.role])');
   });
 
-  it("memfilter cabang untuk non-admin", () => {
-    expect(source).toContain('actor.role === "MASTER_ADMIN" || actor.role === "ADMIN"');
-    expect(source).toContain('.eq("branch_id", actor.branchId)');
+  it("memfilter cabang dari scope akun, bukan bypass admin", () => {
+    expect(source).toContain("resolveReadBranchFilter(actor)");
+    expect(source).not.toContain('actor.role === "MASTER_ADMIN"');
+    // Notifikasi global organisasi tetap tampil di cabang mana pun.
+    expect(source).toContain("branch_id.is.null");
+    expect(source).toContain('.is("branch_id", null)');
+  });
+
+  it("hanya menandai notifikasi yang terlihat oleh akun", () => {
+    expect(source).toContain("Notifikasi tidak ditemukan");
+    expect(source).toContain('.eq("organization_id", actor.orgId)');
   });
 
   it("menulis read receipt memakai auth.uid()", () => {

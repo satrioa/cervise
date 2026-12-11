@@ -2,6 +2,7 @@
 
 import { getActiveTenant } from "@/lib/supabase/actor";
 import { createClient } from "@/lib/supabase/server";
+import { resolveReadBranchFilter } from "@/lib/supabase/branch-scope";
 import type { AppNotificationEvent } from "@/lib/notifications/app-notifications";
 
 export type NotificationItem = {
@@ -19,11 +20,25 @@ export type NotificationsResult = {
   unreadCount: number;
 };
 
+/**
+ * Filter cabang untuk notifikasi: cabang yang boleh dibaca + notifikasi global
+ * organisasi (`branch_id` null). `null` berarti hanya notifikasi global.
+ */
+function branchFilter(actor: Parameters<typeof resolveReadBranchFilter>[0]): string | null {
+  const { branchId, branchIds } = resolveReadBranchFilter(actor);
+  if (branchIds) {
+    return branchIds.length > 0
+      ? `branch_id.in.(${branchIds.join(",")}),branch_id.is.null`
+      : null;
+  }
+  return branchId ? `branch_id.eq.${branchId},branch_id.is.null` : null;
+}
+
 export async function getNotifications(): Promise<NotificationsResult> {
   const actor = await getActiveTenant();
   const supabase = await createClient();
-  const isAdmin = actor.role === "MASTER_ADMIN" || actor.role === "ADMIN";
 
+  // Boundary: tenant + audience role akun + cabang yang boleh diakses.
   let query = supabase
     .from("cervise_app_notifications")
     .select("id, event, title, body, href, branch_label, created_at")
@@ -31,7 +46,9 @@ export async function getNotifications(): Promise<NotificationsResult> {
     .contains("audience_roles", [actor.role])
     .order("created_at", { ascending: false })
     .limit(20);
-  if (!isAdmin && actor.branchId) query = query.eq("branch_id", actor.branchId);
+  const filter = branchFilter(actor);
+  if (filter) query = query.or(filter);
+  else query = query.is("branch_id", null);
 
   const { data, error } = await query;
   if (error) throw new Error(error.message);
@@ -64,7 +81,22 @@ export async function getNotifications(): Promise<NotificationsResult> {
 }
 
 export async function markNotificationRead(id: string): Promise<void> {
+  const actor = await getActiveTenant();
   const supabase = await createClient();
+
+  // Hanya notifikasi yang terlihat oleh akun ini yang boleh ditandai.
+  let target = supabase
+    .from("cervise_app_notifications")
+    .select("id")
+    .eq("id", id)
+    .eq("organization_id", actor.orgId)
+    .contains("audience_roles", [actor.role]);
+  const filter = branchFilter(actor);
+  if (filter) target = target.or(filter);
+  else target = target.is("branch_id", null);
+  const { data: visible } = await target.maybeSingle();
+  if (!visible) throw new Error("Notifikasi tidak ditemukan");
+
   const { data: auth } = await supabase.auth.getUser();
   const user = auth.user;
   if (!user) throw new Error("Sesi tidak valid");
